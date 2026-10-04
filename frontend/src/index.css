@@ -1,0 +1,339 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+:root {
+  /* Warm Ivory + Charcoal + Muted Navy Palette */
+  --bg-primary: #F7F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-sidebar: #FFFFFF;
+  --bg-header: rgba(255, 255, 255, 0.95);
+  --bg-footer: #202124;
+  --bg-footer-card: #2B2C30;
+
+  --text-primary: #202124;
+  --text-secondary: #6B6B68;
+  --text-muted: #8E8E8A;
+  --text-heading: #202124;
+
+  --border-color: #E5E3DE;
+  --border-subtle: #EBE9E4;
+
+  --accent-color: #3F5F8F;
+  --accent-hover: #324D75;
+  --accent-light: #E7EDF5;
+  --accent-gradient: linear-gradient(135deg, #3F5F8F 0%, #2D476E 100%);
+  --accent-glow: rgba(63, 95, 143, 0.12);
+
+  --success-color: #5E8065;
+  --success-light: #EEF4F0;
+
+  --input-bg: #FFFFFF;
+  --input-border: #E5E3DE;
+
+  --glass-bg: #FFFFFF;
+  --glass-border: #E5E3DE;
+
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="dark"] {
+  /* Dark mode override */
+  --bg-primary: #18191C;
+  --bg-surface: #202124;
+  --bg-card: #242529;
+  --bg-sidebar: #1E1F23;
+  --bg-header: rgba(30, 31, 35, 0.95);
+
+  --text-primary: #F0F0F0;
+  --text-secondary: #A0A09C;
+  --text-muted: #70706C;
+  --text-heading: #FFFFFF;
+
+  --border-color: #303136;
+  --border-subtle: #2A2B30;
+
+  --accent-color: #5B84C4;
+  --accent-hover: #4A71B0;
+  --accent-light: rgba(91, 132, 196, 0.15);
+
+  --success-color: #72A37D;
+  --success-light: rgba(114, 163, 125, 0.15);
+
+  --input-bg: #28292E;
+  --input-border: #38393F;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+  min-height: 100vh;
+}
+
+/* ===================================================================== */
+/*  Main Layout Containers                                               */
+/* ===================================================================== */
+.main-page {
+  display: flex;
+  min-height: 100vh;
+  width: 100vw;
+  background-color: var(--bg-primary);
+  overflow: hidden;
+}
+
+.right-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.headermain-body {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===================================================================== */
+/*  Study Plan Page Layout                                               */
+/* ===================================================================== */
+.study-plan {
+  display: flex;
+  gap: 24px;
+  width: 100%;
+  align-items: flex-start;
+}
+
+.study-plan-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.study-plan-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  background: var(--bg-card);
+  padding: 20px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
+}
+
+.study-plan-header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.study-plan-header p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.generate-plan-btn {
+  background: var(--accent-color);
+  color: #ffffff;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.generate-plan-btn:hover {
+  background: var(--accent-hover);
+}
+
+.study-plan-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.study-plan-right {
+  width: 380px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+}
+
+@media (max-width: 1024px) {
+  .study-plan {
+    flex-direction: column;
+  }
+  .study-plan-right {
+    width: 100%;
+  }
+}
+
+/* ===================================================================== */
+/*  AI Coach Page Layout                                                 */
+/* ===================================================================== */
+.aiCoachPage {
+  display: flex;
+  gap: 20px;
+  height: calc(100vh - 110px);
+  width: 100%;
+}
+
+.historySection {
+  width: 260px;
+  flex-shrink: 0;
+  height: 100%;
+}
+
+.chatSection {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.toolsSection {
+  width: 280px;
+  flex-shrink: 0;
+  height: 100%;
+}
+
+@media (max-width: 1100px) {
+  .toolsSection {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .historySection {
+    display: none;
+  }
+}
+
+/* ===================================================================== */
+/*  Overview Page Layout                                                 */
+/* ===================================================================== */
+.overview-container, .overview-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+/* ===================================================================== */
+/*  Question Bank Page Layout                                            */
+/* ===================================================================== */
+.questionbank-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+/* Study Plan Modal */
+.plan-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  backdrop-filter: blur(4px);
+}
+
+.plan-modal-content {
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 28px;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--border-color);
+}
+
+.plan-modal-content h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text-primary);
+}
+
+.plan-modal-content p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+
+.plan-modal-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.plan-modal-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.plan-modal-group select {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.plan-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.plan-modal-cancel {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.plan-modal-submit {
+  background: var(--accent-color);
+  color: #fff;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
