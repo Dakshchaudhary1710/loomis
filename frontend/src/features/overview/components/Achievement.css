@@ -82,3 +82,23 @@
   color: var(--text-muted);
   margin-top: 4px;
 }
+
+
+[data-theme="dark"] .achievement__view-all {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--accent-color);
+}
+
+[data-theme="dark"] .achievement__view-all:hover {
+  background: var(--accent-light);
+}
+
+[data-theme="dark"] .achievement__row {
+  background: var(--bg-primary);
+}
+
+[data-theme="dark"] .achievement__xp {
+  color: #4ADE80;
+  background: rgba(22, 163, 74, 0.18);
+}

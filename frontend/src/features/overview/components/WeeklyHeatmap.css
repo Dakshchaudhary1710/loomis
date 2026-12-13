@@ -37,3 +37,10 @@
 .weekly-performance__select:focus {
   border-color: #8B7CF6;
 }
+
+
+[data-theme="dark"] .weekly-performance__select {
+  background-color: var(--input-bg);
+  border-color: var(--input-border);
+  color: var(--text-primary);
+}

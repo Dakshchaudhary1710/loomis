@@ -12,6 +12,7 @@ html {
 :root {
   /* Warm Ivory + Charcoal + Muted Navy Palette */
   --bg-primary: #F7F6F2;
+  --bg-toolkit: #F7F6F2;
   --bg-surface: #FFFFFF;
   --bg-card: #FFFFFF;
   --bg-sidebar: #FFFFFF;
@@ -49,6 +50,7 @@ html {
 [data-theme="dark"] {
   /* Dark mode override */
   --bg-primary: #18191C;
+  --bg-toolkit: #18191C;
   --bg-surface: #202124;
   --bg-card: #242529;
   --bg-sidebar: #1E1F23;
@@ -65,12 +67,20 @@ html {
   --accent-color: #5B84C4;
   --accent-hover: #4A71B0;
   --accent-light: rgba(91, 132, 196, 0.15);
+  --accent-gradient: linear-gradient(135deg, #5B84C4 0%, #3F5F8F 100%);
+  --accent-glow: rgba(91, 132, 196, 0.2);
 
   --success-color: #72A37D;
   --success-light: rgba(114, 163, 125, 0.15);
 
   --input-bg: #28292E;
   --input-border: #38393F;
+
+  --glass-bg: #242529;
+  --glass-border: #303136;
+
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.15);
+  --card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
 body {

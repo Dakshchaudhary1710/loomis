@@ -32,9 +32,9 @@
   display: flex;
   align-items: center;
 
-  border-bottom: 1px solid #E5E3DE;
+  border-bottom: 1px solid var(--border-color);
 
-  background: #FFFFFF;
+  background: var(--bg-header);
 
   position: sticky;
   top: 0;
@@ -51,9 +51,9 @@
 }
 
 .header-theme-toggle {
-  background: #F7F6F2;
-  border: 1px solid #E5E3DE;
-  color: #202124;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
   width: 40px;
   height: 40px;
   border-radius: 10px;
@@ -67,17 +67,17 @@
 }
 
 .header-theme-toggle:hover {
-  background: #E7EDF5;
-  color: #3F5F8F;
-  border-color: #3F5F8F;
+  background: var(--accent-light);
+  color: var(--accent-color);
+  border-color: var(--accent-color);
 }
 
 .header-theme-toggle .sun {
-  color: #3F5F8F;
+  color: var(--accent-color);
 }
 
 .header-theme-toggle .moon {
-  color: #3F5F8F;
+  color: var(--accent-color);
 }
 
 /* =========================
@@ -102,27 +102,27 @@
   justify-content: center;
   padding: 3px;
   border-radius: 50%;
-  background: #E7EDF5;
+  background: var(--accent-light);
   border: 1px solid rgba(63, 95, 143, 0.25);
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .left-title-icon:hover {
   transform: scale(1.05);
-  border-color: #3F5F8F;
+  border-color: var(--accent-color);
 }
 
 .left-title {
   font-size: 26px;
   font-weight: 800;
-  color: #202124;
+  color: var(--text-heading);
   cursor: pointer;
   letter-spacing: -0.02em;
   transition: color 0.2s ease;
 }
 
 .left-title:hover {
-  color: #3F5F8F;
+  color: var(--accent-color);
 }
 
 /* =========================
@@ -146,7 +146,7 @@
   font-size: 14.5px;
   font-weight: 600;
 
-  color: #6B6B68;
+  color: var(--text-secondary);
 
   cursor: pointer;
 
@@ -166,7 +166,7 @@
   width: 100%;
   height: 2px;
 
-  background: #3F5F8F;
+  background: var(--accent-color);
   border-radius: 2px;
 
   transform: scaleX(0);
@@ -176,7 +176,7 @@
 }
 
 .middle-elements:hover {
-  color: #3F5F8F;
+  color: var(--accent-color);
 }
 
 .middle-elements:hover::after {
@@ -222,18 +222,18 @@
   align-items: center;
   justify-content: center;
 
-  background: #F7F6F2;
-  color: #202124;
+  background: var(--bg-primary);
+  color: var(--text-primary);
 
-  border: 1px solid #E5E3DE;
+  border: 1px solid var(--border-color);
   border-radius: 10px;
 
   transition: all 0.2s ease;
 }
 
 .right-end-1:hover {
-  background: #E7EDF5;
-  color: #3F5F8F;
+  background: var(--accent-light);
+  color: var(--accent-color);
   border-color: rgba(63, 95, 143, 0.3);
 }
 
@@ -246,7 +246,7 @@
   font-size: 14px;
   font-weight: 600;
 
-  background: #3F5F8F;
+  background: var(--accent-color);
   color: #FFFFFF;
 
   border-radius: 10px;
@@ -262,7 +262,7 @@
 }
 
 .right-end-2:hover {
-  background: #324D75;
+  background: var(--accent-hover);
   transform: translateY(-1px);
 }
 
@@ -273,7 +273,7 @@
 /* PRICING MODAL */
 
 .pricing-subtitle {
-  color: #6B6B68;
+  color: var(--text-secondary);
   font-size: 14px;
   margin-top: -8px;
   margin-bottom: 20px;
@@ -286,24 +286,24 @@
 
 .pricing-card {
   flex: 1;
-  border: 1px solid #E5E3DE;
+  border: 1px solid var(--border-color);
   border-radius: 16px;
   padding: 20px;
   position: relative;
   box-sizing: border-box;
-  background: #FFFFFF;
+  background: var(--bg-card);
   transition: all 0.2s ease;
 }
 
 .pricing-card:hover {
   transform: translateY(-4px);
-  border-color: #3F5F8F;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  border-color: var(--accent-color);
+  box-shadow: var(--card-shadow-hover);
 }
 
 .pricing-card--pro {
-  border: 2px solid #3F5F8F;
-  background: #E7EDF5;
+  border: 2px solid var(--accent-color);
+  background: var(--accent-light);
 }
 
 .pricing-card-badge {
@@ -311,7 +311,7 @@
   top: -10px;
   right: 16px;
   color: #FFFFFF;
-  background: #3F5F8F;
+  background: var(--accent-color);
   font-size: 11px;
   font-weight: 700;
   padding: 4px 12px;
@@ -321,21 +321,21 @@
 .pricing-card-name {
   font-size: 15px;
   font-weight: 700;
-  color: #202124;
+  color: var(--text-heading);
   margin: 0 0 6px;
 }
 
 .pricing-card-price {
   font-size: 30px;
   font-weight: 800;
-  color: #202124;
+  color: var(--text-heading);
   margin: 0 0 16px;
 }
 
 .pricing-card-price span {
   font-size: 13px;
   font-weight: 500;
-  color: #6B6B68;
+  color: var(--text-secondary);
 }
 
 .pricing-card-features {
@@ -349,7 +349,7 @@
 
 .pricing-card-features li {
   font-size: 13px;
-  color: #202124;
+  color: var(--text-primary);
   padding-left: 22px;
   position: relative;
 }
@@ -364,7 +364,7 @@
   align-items: center;
   justify-content: center;
   color: white;
-  background: #5E8065;
+  background: var(--success-color);
   border-radius: 50%;
   font-size: 10px;
   font-weight: 700;
@@ -378,7 +378,7 @@
   justify-content: center;
   border: none;
   border-radius: 10px;
-  background: #3F5F8F;
+  background: var(--accent-color);
   color: white;
   font-size: 14px;
   font-weight: 600;
@@ -387,7 +387,7 @@
 }
 
 .pricing-cta:hover {
-  background: #324D75;
+  background: var(--accent-hover);
 }
 
 @media (max-width: 900px) {

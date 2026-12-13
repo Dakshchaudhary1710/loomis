@@ -281,3 +281,61 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Dark theme overrides */
+[data-theme="dark"] .profile-avatar-edit-btn {
+  border-color: var(--bg-surface);
+}
+
+[data-theme="dark"] .profile-hero-info h1,
+[data-theme="dark"] .profile-stat-value,
+[data-theme="dark"] .profile-section-title,
+[data-theme="dark"] .profile-activity-title {
+  color: var(--text-heading);
+}
+
+[data-theme="dark"] .profile-hero-role,
+[data-theme="dark"] .profile-hero-meta,
+[data-theme="dark"] .profile-stat-label,
+[data-theme="dark"] .profile-bio-text,
+[data-theme="dark"] .profile-activity-time {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .profile-edit-btn {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .profile-edit-btn:hover {
+  background: var(--accent-light);
+  border-color: var(--accent-color);
+}
+
+[data-theme="dark"] .profile-stat-card,
+[data-theme="dark"] .profile-section {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .profile-stat-icon {
+  background: rgba(167, 139, 250, 0.15);
+  color: #a78bfa;
+}
+
+[data-theme="dark"] .profile-textarea {
+  background: var(--input-bg);
+  border-color: var(--input-border);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .profile-chip {
+  background: rgba(167, 139, 250, 0.15);
+  color: #c4b5fd;
+}
+
+[data-theme="dark"] .profile-badge {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}

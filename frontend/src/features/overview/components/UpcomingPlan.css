@@ -57,3 +57,14 @@
 .upcoming-plan__view-calendar:hover {
   background: #F7F4FF;
 }
+
+
+[data-theme="dark"] .upcoming-plan__view-calendar {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--accent-color);
+}
+
+[data-theme="dark"] .upcoming-plan__view-calendar:hover {
+  background: var(--accent-light);
+}

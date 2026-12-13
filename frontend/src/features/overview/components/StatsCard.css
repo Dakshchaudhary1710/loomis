@@ -1,10 +1,10 @@
 .stats-card {
-  background: #FFFFFF;
+  background: var(--bg-card);
   border-radius: 18px;
   padding: 20px 20px 14px;
 
-  border: 1px solid #ECECF2;
-  box-shadow: 0 1px 2px rgba(16, 12, 40, 0.04);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
 
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   cursor: pointer;
@@ -18,8 +18,8 @@
 
 .stats-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 16px 32px rgba(16, 12, 40, 0.08);
-  border-color: #E3DEF5;
+  box-shadow: var(--card-shadow-hover);
+  border-color: var(--accent-color);
 }
 
 /* ---------- Top: icon + trend badge ---------- */
@@ -77,7 +77,7 @@
 .stats-card__label {
   font-size: 12px;
   font-weight: 600;
-  color: #9291A3;
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-bottom: 8px;
@@ -86,14 +86,24 @@
 .stats-card__value {
   font-size: 28px;
   font-weight: 800;
-  color: #16121F;
+  color: var(--text-heading);
   line-height: 1.1;
   margin-bottom: 4px;
 }
 
 .stats-card__subtitle {
   font-size: 12.5px;
-  color: #A09EAE;
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .stats-card__trend--up {
+  background: rgba(22, 163, 74, 0.18);
+  color: #4ADE80;
+}
+
+[data-theme="dark"] .stats-card__trend--down {
+  background: rgba(220, 38, 38, 0.18);
+  color: #F87171;
 }
 
 /* ---------- Chart ---------- */

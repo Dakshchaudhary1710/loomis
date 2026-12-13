@@ -1,8 +1,8 @@
 .stats-overview-card{
 
-    background:white;
+    background:var(--bg-card);
 
-    border:1px solid #ececec;
+    border:1px solid var(--border-color);
 
     border-radius:18px;
 
@@ -14,7 +14,7 @@
 
     gap:18px;
 
-    box-shadow:0 10px 25px rgba(0,0,0,.05);
+    box-shadow:var(--card-shadow);
 
     transition:.3s;
 }
@@ -23,7 +23,7 @@
 
     transform:translateY(-4px);
 
-    box-shadow:0 18px 35px rgba(0,0,0,.08);
+    box-shadow:var(--card-shadow-hover);
 }
 
 .stats-icon{
@@ -47,7 +47,7 @@
 
     margin:0;
 
-    color:#666;
+    color:var(--text-secondary);
 
     font-size:15px;
 }
@@ -58,7 +58,7 @@
 
     font-size:25px;
 
-    color:#1d1d1d;
+    color:var(--text-heading);
 }
 
 .stats-info p{

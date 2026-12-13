@@ -1,12 +1,12 @@
 .coach-chat {
-  --accent: #3F5F8F;
-  --accent-light: #E7EDF5;
-  --bg: #FFFFFF;
-  --page-bg: #F7F6F2;
-  --border: #E5E3DE;
-  --text: #202124;
-  --text-muted: #6B6B68;
-  --bubble-bot: #E7EDF5;
+  --accent: var(--accent-color);
+  --accent-light: var(--accent-light);
+  --bg: var(--bg-surface);
+  --page-bg: var(--bg-primary);
+  --border: var(--border-color);
+  --text: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --bubble-bot: var(--accent-light);
   --radius: 16px;
 
   display: flex;

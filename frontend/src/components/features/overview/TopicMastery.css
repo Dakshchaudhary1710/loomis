@@ -94,3 +94,18 @@
   border-radius: 999px;
   transition: width 0.4s ease;
 }
+
+
+[data-theme="dark"] .topic-mastery__view-all {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--accent-color);
+}
+
+[data-theme="dark"] .topic-mastery__view-all:hover {
+  background: var(--accent-light);
+}
+
+[data-theme="dark"] .topic-mastery__bar {
+  background: var(--border-color);
+}

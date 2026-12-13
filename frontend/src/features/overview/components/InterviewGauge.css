@@ -74,3 +74,12 @@
   border-radius: 999px;
   transition: width 0.4s ease;
 }
+
+
+[data-theme="dark"] .readiness-gauge {
+  --border: var(--border-color);
+}
+
+[data-theme="dark"] .readiness-gauge__bar {
+  background: var(--border-color);
+}
