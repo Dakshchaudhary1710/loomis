@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import "./AIchatBot.css";
+import "./AIChatBot.css";
 
 const QUICK_ACTIONS = [
   { id: "plan", label: "📅 Build a study plan", prompt: "Help me build a 2-week study plan for backend interviews" },

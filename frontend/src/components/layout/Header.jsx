@@ -1,5 +1,5 @@
 import { useState } from "react";
-import "./header.css";
+import "./Header.css";
 import Modal from "../common/Modal";
 import { FiSun, FiMoon } from "react-icons/fi";
 import { FaCrown } from "react-icons/fa";
