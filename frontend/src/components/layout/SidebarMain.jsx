@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import "./SidebarMain.css";
+import LoomisLogo from "../common/LoomisLogo";
 
 import {
   HiHome,
@@ -23,23 +24,7 @@ export default function SidebarMain() {
         <Link to="/" className="sidebar-logo-link" title="Loomis Platform">
           <div className="sidebar-logo">
             <div className="logo-icon-wrap">
-              <svg
-                width="40"
-                height="40"
-                viewBox="0 0 100 100"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <circle cx="50" cy="50" r="46" fill="#E7EDF5" stroke="#3F5F8F" strokeWidth="4" />
-                <path
-                  d="M 32 30 V 58 A 8 8 0 0 0 40 66 H 44 A 8 8 0 0 0 52 58 V 46 A 8 8 0 0 1 60 38 H 64 A 8 8 0 0 1 72 46 V 70"
-                  stroke="#3F5F8F"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <polygon points="72,56 62,70 82,70" fill="#5E8065" />
-              </svg>
+              <LoomisLogo size={40} />
             </div>
 
             {!isCollapsed && (

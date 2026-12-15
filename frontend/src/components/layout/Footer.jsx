@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import "./Footer.css";
 import { useTheme } from "../../context/ThemeContext";
+import LoomisLogo from "../common/LoomisLogo";
 
 import {
   FaCompass,
@@ -695,23 +696,7 @@ export default function Footer() {
           <div className="footer-top-grid">
             <div className="footer-brand-col">
               <div className="footer-logo-row" onClick={scrollToTop}>
-                <svg
-                  width="44"
-                  height="44"
-                  viewBox="0 0 100 100"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle cx="50" cy="50" r="46" fill="#1E1B4B" />
-                  <path
-                    d="M 35 28 V 55 A 8 8 0 0 0 43 63 H 47 A 8 8 0 0 0 55 55 V 45 A 8 8 0 0 1 63 37 H 65 A 8 8 0 0 1 73 45 V 68"
-                    stroke="#A78BFA"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <polygon points="73,54 63,68 83,68" fill="#38BDF8" />
-                </svg>
+                <LoomisLogo size={44} />
                 <span className="footer-brand-name">Loomis</span>
               </div>
               <p className="footer-brand-desc">
