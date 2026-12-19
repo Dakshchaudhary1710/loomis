@@ -78,10 +78,7 @@ export default function Header() {
               Login
             </div>
 
-            <button className="right-end-2" onClick={() => setShowPricing(true)}>
-              <FaCrown style={{ color: "#FFFFFF", fontSize: "15px", marginRight: "8px" }} />
-              <span>Upgrade To Pro</span>
-            </button>
+          
           </div>
         </div>
       </div>
