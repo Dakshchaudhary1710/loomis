@@ -30,7 +30,7 @@ Loomis is an AI-powered learning and job-readiness platform designed to help stu
 
 ### Backend
 
-* Django / Node.js
+*  Node.js, Express.js
 
 ### Database
 
