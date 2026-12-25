@@ -34,7 +34,7 @@ Loomis is an AI-powered learning and job-readiness platform designed to help stu
 
 ### Database
 
-* MySQL
+* MongoDB
 
 ### AI
 
