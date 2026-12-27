@@ -597,7 +597,7 @@ export default function QuestionBankPage() {
         <div>
           <h1 className="lm-page-title">Practice</h1>
           <p className="lm-page-subtitle">
-            Build transferable intuition by mastering core DSA patterns before memorizing problems.
+            Master DSA patterns through structured practice and problem-solving.
           </p>
         </div>
         <Badge tone="neutral">

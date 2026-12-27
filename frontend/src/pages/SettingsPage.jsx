@@ -607,7 +607,7 @@ export default function SettingsPage() {
         <div>
           <h1 className="lm-page-title">Settings</h1>
           <p className="lm-page-subtitle">
-            Manage your profile, learning preferences, notifications, and workspace appearance.
+            Manage your profile, learning preferences and account.
           </p>
         </div>
       </div>

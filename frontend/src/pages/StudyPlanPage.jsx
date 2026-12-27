@@ -331,7 +331,7 @@ export default function StudyPlanPage() {
         <div>
           <h1 className="lm-page-title">Study Plan</h1>
           <p className="lm-page-subtitle">
-            Structured weekly roadmap, daily tasks, milestones, and spaced revision.
+            Build personalized learning roadmaps, manage daily tasks and track your goals.
           </p>
         </div>
         <Button variant="primary" onClick={openCreator}>

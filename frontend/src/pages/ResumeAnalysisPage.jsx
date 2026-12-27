@@ -197,7 +197,7 @@ export default function ResumeAnalysisPage() {
         <div>
           <h1 className="lm-page-title">Resume</h1>
           <p className="lm-page-subtitle">
-            Evidence-based career gap analysis, JD alignment, and preparation roadmap.
+            Analyze your resume against job descriptions, identify skill gaps and build a personalized preparation roadmap.
           </p>
         </div>
         <div className="dash-head-actions">

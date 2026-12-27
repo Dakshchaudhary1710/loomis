@@ -5,6 +5,22 @@
   flex-wrap: wrap;
 }
 
+.dash-welcome-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.dash-welcome-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--lm-text-muted);
+}
+
 /* KPI Strip */
 .dash-kpis {
   display: grid;
@@ -215,6 +231,15 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
+}
+
+.dash-task-item__due {
+  font-size: 11px;
+  color: var(--lm-text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .dash-task-item__title {

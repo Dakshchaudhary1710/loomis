@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import {
   FiArrowRight,
+  FiCalendar,
   FiCheck,
   FiClock,
   FiCode,
@@ -20,17 +21,26 @@ import {
   FiCheckSquare,
   FiActivity,
   FiAlertCircle,
+  FiTarget,
 } from "react-icons/fi";
 import { useWorkspace } from "../context/WorkspaceContext";
-import { DSA_PATTERNS, WEEKLY_ACTIVITY_SAMPLE } from "../data/practiceData";
+import { WEEKLY_ACTIVITY_SAMPLE } from "../data/practiceData";
 import { readStorage, STORAGE_KEYS, writeStorage } from "../utils/storage";
 import { Badge, Button, ProgressBar } from "../components/workspace/WorkspaceUI";
 
 const DEFAULT_TODAY_TASKS = [
-  { id: "t1", title: "Solve 2 Sliding Window medium problems", meta: "Practice · ~35 min", completed: true },
-  { id: "t2", title: "Revise Lowest Common Ancestor recursion flow", meta: "Trees · ~20 min", completed: false },
-  { id: "t3", title: "Review Graph BFS vs DFS template notes", meta: "Graphs · ~25 min", completed: false },
-  { id: "t4", title: "Update resume project bullets with metrics", meta: "Resume · ~15 min", completed: false },
+  { id: "t1", title: "Solve 2 Sliding Window medium problems", meta: "Practice · ~35 min", due: "Due today", completed: true },
+  { id: "t2", title: "Revise Lowest Common Ancestor recursion flow", meta: "Trees · ~20 min", due: "Due today", completed: false },
+  { id: "t3", title: "Review DBMS indexing & normalization notes", meta: "DBMS · ~25 min", due: "Due today", completed: false },
+  { id: "t4", title: "Update resume project bullets with metrics", meta: "Resume · ~15 min", due: "Due tomorrow", completed: false },
+];
+
+const CORE_CS_SUBJECTS = [
+  { id: "programming", name: "Programming", pct: 78, evidence: "Assessed via JS/Python exercises" },
+  { id: "oop", name: "OOP", pct: 64, evidence: "Design & class modeling checks" },
+  { id: "dbms", name: "DBMS", pct: 48, evidence: "SQL queries & indexing recall" },
+  { id: "os", name: "Operating Systems", pct: 42, evidence: "Processes, threads & memory" },
+  { id: "cn", name: "Computer Networks", pct: 35, evidence: "HTTP, TCP/IP & DNS basics" },
 ];
 
 function ActivityTooltip({ active, payload, label }) {
@@ -50,12 +60,18 @@ export default function OverviewPage() {
 
   const [todayTasks, setTodayTasks] = useState(() => {
     const saved = readStorage(STORAGE_KEYS.studyFocus, null);
-    if (Array.isArray(saved) && saved.length > 0 && saved[0].id) return saved;
+    if (Array.isArray(saved) && saved.length > 0 && saved[0].id) {
+      return saved.map((item) => ({
+        ...item,
+        due: item.due || "Due today",
+      }));
+    }
     if (Array.isArray(saved) && saved.length > 0 && saved[0].text) {
       return saved.map((item, idx) => ({
         id: `migrated_${idx}`,
         title: item.text,
         meta: "Study Plan task",
+        due: "Due today",
         completed: Boolean(item.completed),
       }));
     }
@@ -63,6 +79,26 @@ export default function OverviewPage() {
   });
 
   const [masteryFilter, setMasteryFilter] = useState("all");
+
+  const studyMeta = useMemo(
+    () =>
+      readStorage(STORAGE_KEYS.studyMeta, {
+        goalTitle: "SDE Internship Readiness",
+        targetRole: "Full-Stack Engineer",
+        deadline: "Apr 30, 2027",
+      }),
+    []
+  );
+
+  const todayLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      }),
+    []
+  );
 
   const toggleTask = (id) => {
     setTodayTasks((prev) => {
@@ -76,29 +112,42 @@ export default function OverviewPage() {
 
   const completedTasks = todayTasks.filter((t) => t.completed).length;
   const weeklyHours = useMemo(
-    () => WEEKLY_ACTIVITY_SAMPLE.reduce((sum, d) => sum + d.hours, 0).toFixed(1),
+    () => WEEKLY_ACTIVITY_SAMPLE.reduce((sum, d) => sum + d.hours, 0),
     []
   );
+  const weeklyGoalHours = Math.round((Number(preferences.dailyGoal) * 7) / 60);
+  const isOnTrack = weeklyHours >= weeklyGoalHours * 0.85;
 
-  const patternStats = useMemo(() => {
-    return DSA_PATTERNS.map((p) => {
-      const total = p.questions.length;
-      const solved = p.questions.filter((q) => practiceProgress.solvedIds.includes(q.id)).length;
-      const pct = total ? Math.round((solved / total) * 100) : 0;
-      const state = pct >= 67 ? "strong" : pct > 0 ? "progress" : "gap";
-      return { id: p.id, name: p.name, solved, total, pct, state };
-    });
-  }, [practiceProgress.solvedIds]);
+  // Core CS + live DSA Patterns mastery
+  const dsaPct = totalQuestions
+    ? Math.round((practiceProgress.solvedIds.length / totalQuestions) * 100)
+    : 0;
+
+  const skillMastery = useMemo(() => {
+    const all = [
+      {
+        id: "dsa-patterns",
+        name: "DSA Patterns",
+        pct: dsaPct,
+        evidence: `${practiceProgress.solvedIds.length}/${totalQuestions} assessed problems solved`,
+      },
+      ...CORE_CS_SUBJECTS,
+    ];
+    return all.map((item) => ({
+      ...item,
+      state: item.pct >= 65 ? "strong" : item.pct >= 45 ? "progress" : "focus",
+    }));
+  }, [dsaPct, practiceProgress.solvedIds.length, totalQuestions]);
 
   const filteredMastery = useMemo(() => {
-    if (masteryFilter === "strong") return patternStats.filter((p) => p.state === "strong");
-    if (masteryFilter === "focus") return patternStats.filter((p) => p.state !== "strong");
-    return patternStats.slice(0, 7);
-  }, [patternStats, masteryFilter]);
+    if (masteryFilter === "strong") return skillMastery.filter((s) => s.state === "strong");
+    if (masteryFilter === "focus") return skillMastery.filter((s) => s.state !== "strong");
+    return skillMastery;
+  }, [skillMastery, masteryFilter]);
 
-  const weakestPatterns = useMemo(
-    () => [...patternStats].sort((a, b) => a.pct - b.pct).slice(0, 2),
-    [patternStats]
+  const weakestSubjects = useMemo(
+    () => [...skillMastery].sort((a, b) => a.pct - b.pct).slice(0, 2),
+    [skillMastery]
   );
 
   const nextTask = todayTasks.find((t) => !t.completed);
@@ -106,38 +155,44 @@ export default function OverviewPage() {
 
   return (
     <div className="lm-page">
-      {/* Header */}
+      {/* A. Welcome Section */}
       <div className="lm-page-head">
         <div>
-          <h1 className="lm-page-title">Good to see you, {firstName}</h1>
+          <h1 className="lm-page-title">Welcome back, {firstName}</h1>
           <p className="lm-page-subtitle">
-            Track your progress, focus on today&apos;s priorities, and close weak DSA patterns.
+            Your learning progress, performance and next steps.
           </p>
+          <div className="dash-welcome-meta">
+            <Badge tone="accent">
+              <FiTarget size={11} aria-hidden="true" /> Goal: {studyMeta.goalTitle}
+            </Badge>
+            <span className="dash-welcome-date">
+              <FiCalendar size={12} aria-hidden="true" /> {todayLabel}
+            </span>
+          </div>
         </div>
         <div className="dash-head-actions">
-          <span className="lm-sample-note">Sample analytics for preview</span>
+          <span className="lm-sample-note">Sample data for preview</span>
           <Link to="/main/studyplan" className="lm-btn lm-btn--primary">
-            Continue plan <FiArrowRight size={14} />
+            Open study plan <FiArrowRight size={14} />
           </Link>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <section className="dash-kpis" aria-label="Key learning metrics">
+      {/* B. Learning Overview KPI Strip */}
+      <section className="dash-kpis" aria-label="Learning overview metrics">
         <div className="lm-card lm-card--compact dash-kpi">
           <div className="dash-kpi__top">
-            <span>Weekly study time</span>
+            <span>Study time this week</span>
             <FiClock size={15} className="dash-kpi__icon" aria-hidden="true" />
           </div>
-          <div className="dash-kpi__value">{weeklyHours}h</div>
-          <div className="dash-kpi__meta">
-            Goal: {Math.round((Number(preferences.dailyGoal) * 7) / 60)}h / week
-          </div>
+          <div className="dash-kpi__value">{weeklyHours.toFixed(1)}h</div>
+          <div className="dash-kpi__meta">Weekly target: {weeklyGoalHours}h</div>
         </div>
 
         <div className="lm-card lm-card--compact dash-kpi">
           <div className="dash-kpi__top">
-            <span>Questions solved</span>
+            <span>DSA questions solved</span>
             <FiCode size={15} className="dash-kpi__icon" aria-hidden="true" />
           </div>
           <div className="dash-kpi__value">
@@ -155,12 +210,12 @@ export default function OverviewPage() {
             <FiZap size={15} className="dash-kpi__icon" aria-hidden="true" />
           </div>
           <div className="dash-kpi__value">{profile.streakDays} days</div>
-          <div className="dash-kpi__meta">Consistent daily pace</div>
+          <div className="dash-kpi__meta">Current active streak</div>
         </div>
 
         <div className="lm-card lm-card--compact dash-kpi">
           <div className="dash-kpi__top">
-            <span>Today&apos;s tasks</span>
+            <span>Completed tasks</span>
             <FiCheckSquare size={15} className="dash-kpi__icon" aria-hidden="true" />
           </div>
           <div className="dash-kpi__value">
@@ -168,20 +223,22 @@ export default function OverviewPage() {
             <span className="dash-kpi__denom"> / {todayTasks.length}</span>
           </div>
           <div className="dash-kpi__meta">
-            {completedTasks === todayTasks.length ? "All complete" : `${todayTasks.length - completedTasks} remaining`}
+            {completedTasks === todayTasks.length
+              ? "Today's plan complete"
+              : `${todayTasks.length - completedTasks} remaining today`}
           </div>
         </div>
       </section>
 
-      {/* Row 2: Weekly Activity + AI Daily Briefing */}
+      {/* D. Weekly Activity + G. AI Daily Briefing */}
       <section className="dash-grid-main">
         <div className="lm-card dash-chart-card">
           <div className="lm-section-head">
             <div>
               <h2 className="lm-section-title">Weekly activity</h2>
-              <span className="lm-section-meta">Study hours logged over the past 7 days</span>
+              <span className="lm-section-meta">Study hours and practice history (past 7 days)</span>
             </div>
-            <Badge tone="neutral">{weeklyHours}h total</Badge>
+            <Badge tone="neutral">{weeklyHours.toFixed(1)}h logged</Badge>
           </div>
           <div className="dash-chart-wrap">
             <ResponsiveContainer width="100%" height={220}>
@@ -206,24 +263,27 @@ export default function OverviewPage() {
           </div>
         </div>
 
-        <aside className="lm-card dash-briefing">
+        <aside className="lm-card dash-briefing" aria-label="AI Daily Briefing">
           <div className="dash-briefing__head">
             <Badge tone="accent">
-              <FiCompass size={11} /> AI Daily Briefing
+              <FiCompass size={11} aria-hidden="true" /> AI Daily Briefing
             </Badge>
-            <span className="lm-section-meta">Updated today</span>
+            <Badge tone={isOnTrack ? "success" : "warning"}>
+              {isOnTrack ? "On track" : "Slightly behind"}
+            </Badge>
           </div>
+
           <p className="dash-briefing__summary">
-            Your fundamentals in <strong>Arrays &amp; Prefix Sum</strong> and{" "}
-            <strong>Two Pointers</strong> are solid. Based on current pattern coverage,{" "}
-            <strong>{weakestPatterns[0]?.name}</strong> and{" "}
-            <strong>{weakestPatterns[1]?.name}</strong> offer the highest impact next.
+            You have logged <strong>{weeklyHours.toFixed(1)}h</strong> this week toward your{" "}
+            <strong>{weeklyGoalHours}h</strong> target. Recent progress is strongest in{" "}
+            <strong>Programming</strong>, while <strong>{weakestSubjects[0]?.name}</strong> and{" "}
+            <strong>{weakestSubjects[1]?.name}</strong> need focused review.
           </p>
 
           <div className="dash-briefing__rec">
             <span className="dash-briefing__label">Recommended next action</span>
             <p className="dash-briefing__action-title">
-              {nextTask ? nextTask.title : "Start a medium pattern problem in Graphs or DP"}
+              {nextTask ? nextTask.title : "Start a timed practice session in your weakest pattern"}
             </p>
             <div className="dash-briefing__btns">
               <Link to="/main/questionbank" className="lm-btn lm-btn--primary lm-btn--sm">
@@ -231,7 +291,9 @@ export default function OverviewPage() {
               </Link>
               <Link
                 to="/main/aicoach"
-                state={{ prompt: `Explain ${weakestPatterns[0]?.name || "Sliding Window"} recognition cues and walk me through one example.` }}
+                state={{
+                  prompt: `Create a short study summary for ${weakestSubjects[0]?.name || "Operating Systems"} and suggest 3 practice questions.`,
+                }}
                 className="lm-btn lm-btn--secondary lm-btn--sm"
               >
                 Ask Loomis AI
@@ -242,24 +304,24 @@ export default function OverviewPage() {
           {preferences.dashboardTips && (
             <p className="dash-briefing__tip">
               <FiAlertCircle size={13} aria-hidden="true" />
-              Focus on pattern recognition cues before coding — spend 5 minutes outlining invariants first.
+              Mastery scores reflect assessed problem-solving and recall evidence — not passive video or course completion.
             </p>
           )}
         </aside>
       </section>
 
-      {/* Row 3: Today's Study Tasks + Continue Learning */}
+      {/* F. Today's Focus + E. Continue Learning */}
       <section className="dash-grid-split">
         <div className="lm-card">
           <div className="lm-section-head">
             <div>
-              <h2 className="lm-section-title">Today&apos;s study tasks</h2>
+              <h2 className="lm-section-title">Today&apos;s focus</h2>
               <span className="lm-section-meta">
                 {completedTasks} of {todayTasks.length} completed
               </span>
             </div>
             <Link to="/main/studyplan" className="lm-btn lm-btn--ghost lm-btn--sm">
-              Open plan
+              Manage tasks
             </Link>
           </div>
           <div className="dash-task-list">
@@ -281,6 +343,7 @@ export default function OverviewPage() {
                   <span className="dash-task-item__title">{task.title}</span>
                   <span className="dash-task-item__meta">{task.meta}</span>
                 </span>
+                <span className="dash-task-item__due">{task.due}</span>
               </label>
             ))}
           </div>
@@ -290,45 +353,48 @@ export default function OverviewPage() {
           <div className="lm-section-head">
             <div>
               <h2 className="lm-section-title">Continue learning</h2>
-              <span className="lm-section-meta">Pick up where you left off</span>
+              <span className="lm-section-meta">Active roadmap and recent unfinished work</span>
             </div>
           </div>
 
           <div className="dash-continue-list">
+            <Link to="/main/studyplan" className="dash-continue-item">
+              <div className="dash-continue-item__top">
+                <span className="dash-continue-item__kicker">Active Roadmap</span>
+                <Badge tone="accent">{studyMeta.targetRole}</Badge>
+              </div>
+              <strong>{studyMeta.goalTitle}</strong>
+              <p>Target date: {studyMeta.deadline}. Resume Week 2: Window, Search &amp; Linear Structures.</p>
+              <ProgressBar value={50} size="sm" label="Active roadmap progress" />
+            </Link>
+
             <Link to="/main/questionbank" className="dash-continue-item">
               <div className="dash-continue-item__top">
                 <span className="dash-continue-item__kicker">DSA Pattern</span>
                 <Badge tone="warning">In Progress</Badge>
               </div>
               <strong>Sliding Window</strong>
-              <p>Dynamic contiguous windows for substring and subarray constraints.</p>
+              <p>Continue dynamic contiguous window problems to strengthen pattern intuition.</p>
               <ProgressBar value={33} tone="warning" size="sm" label="Sliding Window progress" />
-            </Link>
-
-            <Link to="/main/resumeanalysis" className="dash-continue-item">
-              <div className="dash-continue-item__top">
-                <span className="dash-continue-item__kicker">Career Readiness</span>
-                <Badge tone="accent">Resume Tool</Badge>
-              </div>
-              <strong>Compare resume against a target JD</strong>
-              <p>Identify demonstrated vs. unverified skills and build a focused prep roadmap.</p>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Row 4: Pattern Mastery + Recent Activity */}
+      {/* C. Skill Mastery (6 Core CS & DSA Domains) + Recent Activity */}
       <section className="dash-grid-main">
         <div className="lm-card">
           <div className="lm-section-head dash-mastery-head">
             <div>
-              <h2 className="lm-section-title">Subject &amp; pattern mastery</h2>
-              <span className="lm-section-meta">Derived from your current practice progress</span>
+              <h2 className="lm-section-title">Skill mastery</h2>
+              <span className="lm-section-meta">
+                Based on assessed learning evidence — not course completion
+              </span>
             </div>
-            <div className="dash-filter-pills" role="group" aria-label="Filter patterns">
+            <div className="dash-filter-pills" role="group" aria-label="Filter skill mastery">
               {[
-                { id: "all", label: "Overview" },
-                { id: "focus", label: "Needs focus" },
+                { id: "all", label: "All (6)" },
+                { id: "focus", label: "Needs work" },
                 { id: "strong", label: "Strong" },
               ].map((pill) => (
                 <Button
@@ -348,14 +414,18 @@ export default function OverviewPage() {
               <div key={item.id} className="dash-mastery-row">
                 <div className="dash-mastery-row__label">
                   <span>{item.name}</span>
-                  <span className="dash-mastery-row__count">
-                    {item.solved}/{item.total} solved
-                  </span>
+                  <span className="dash-mastery-row__count">{item.evidence}</span>
                 </div>
                 <div className="dash-mastery-row__bar">
                   <ProgressBar
                     value={item.pct}
-                    tone={item.state === "strong" ? "success" : item.state === "progress" ? "accent" : "warning"}
+                    tone={
+                      item.state === "strong"
+                        ? "success"
+                        : item.state === "progress"
+                        ? "accent"
+                        : "warning"
+                    }
                     size="sm"
                     label={`${item.name} mastery`}
                   />

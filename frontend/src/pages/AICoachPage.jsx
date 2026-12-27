@@ -514,7 +514,7 @@ export default function AICoachPage() {
           <div className="ai-subbar__info">
             <FiCpu size={13} aria-hidden="true" />
             <span>
-              <strong>{activeCapability.label}</strong> — {activeCapability.short}
+              <strong>{activeCapability.label}</strong> — Your AI learning assistant for explanations, study planning, practice recommendations and performance insights.
             </span>
           </div>
           <Badge tone="neutral">Preview mode</Badge>

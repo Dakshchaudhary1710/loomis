@@ -1,15 +1,28 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
-const ThemeContext = createContext();
+const ThemeContext = createContext(null);
+const VALID_THEMES = new Set(["light", "dark", "system"]);
+
+function readStoredTheme() {
+  try {
+    const saved = window.localStorage.getItem("loomis_theme");
+    return VALID_THEMES.has(saved) ? saved : "light";
+  } catch {
+    return "light";
+  }
+}
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState(() => {
-    return localStorage.getItem("loomis_theme") || "light";
-  });
+  const [theme, setThemeState] = useState(readStoredTheme);
 
   const setTheme = (newTheme) => {
-    setThemeState(newTheme);
-    localStorage.setItem("loomis_theme", newTheme);
+    const resolved = VALID_THEMES.has(newTheme) ? newTheme : "light";
+    setThemeState(resolved);
+    try {
+      window.localStorage.setItem("loomis_theme", resolved);
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
   };
 
   useEffect(() => {
@@ -18,15 +31,11 @@ export function ThemeProvider({ children }) {
 
     const applyTheme = () => {
       if (theme === "system") {
-        if (mediaQuery.matches) {
-          root.setAttribute("data-theme", "dark");
-        } else {
-          root.removeAttribute("data-theme");
-        }
+        root.setAttribute("data-theme", mediaQuery.matches ? "dark" : "light");
       } else if (theme === "dark") {
         root.setAttribute("data-theme", "dark");
       } else {
-        root.removeAttribute("data-theme");
+        root.setAttribute("data-theme", "light");
       }
     };
 
