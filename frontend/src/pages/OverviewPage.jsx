@@ -250,68 +250,6 @@ export default function Overview() {
         </div>
       </section>
 
-      {/* =========================================================================
-          3. AI SKILL-GAP & ACTION RECOMMENDATIONS
-      ========================================================================= */}
-      <section className="overview-ai-card">
-        <div className="ai-card-header">
-          <div className="ai-badge-left">
-            <div className="ai-icon-pill">
-              <FaRobot />
-            </div>
-            <div>
-              <h3 className="ai-card-title">AI Skill-Gap & Next Action Plan</h3>
-              <p className="ai-card-subtitle">Real-time analysis generated from your last 45 coding attempts</p>
-            </div>
-          </div>
-          <span className="ai-status-tag">Priority Action Required</span>
-        </div>
-
-        <div className="ai-quote-box">
-          <p className="ai-quote-content">
-            "Your <strong>React fundamentals are strong (82%)</strong>, but your <strong>API (54%)</strong> and <strong>Authentication performance is lower (28%)</strong>. Focus on REST APIs and session/JWT authentication before moving to advanced full-stack projects in Month 3."
-          </p>
-        </div>
-
-        <div className="ai-actions-grid">
-          <div className="ai-action-card">
-            <div className="action-card-step">1</div>
-            <div className="action-card-body">
-              <h4 className="action-title">Review JWT & Session Auth Fundamentals</h4>
-              <p className="action-desc">Understand token lifecycle, refresh tokens, and cookies vs headers.</p>
-              <Link to="/main/studyplan" className="action-cta-link">
-                <span>Start Lesson</span> <FaArrowRight />
-              </Link>
-            </div>
-          </div>
-
-          <div className="ai-action-card">
-            <div className="action-card-step">2</div>
-            <div className="action-card-body">
-              <h4 className="action-title">Practice 5 SQL Indexing Problems</h4>
-              <p className="action-desc">Improve B-Tree index comprehension and query execution plans.</p>
-              <Link to="/main/questionbank" className="action-cta-link">
-                <span>Practice Questions</span> <FaArrowRight />
-              </Link>
-            </div>
-          </div>
-
-          <div className="ai-action-card">
-            <div className="action-card-step">3</div>
-            <div className="action-card-body">
-              <h4 className="action-title">Build Full-Stack CRUD with JWT Auth</h4>
-              <p className="action-desc">Hands-on practice connecting React state with secure API endpoints.</p>
-              <Link to="/main/aicoach" className="action-cta-link">
-                <span>Open AI Coach</span> <FaArrowRight />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          4. TOPIC MASTERY & GRANULAR SUBTOPIC INSPECTOR
-      ========================================================================= */}
       <section className="overview-mastery-section">
         <div className="mastery-header">
           <div>
