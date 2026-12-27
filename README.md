@@ -1,108 +1,113 @@
-# 🚀 Loomis
+# Loomis
+**Learn smarter. Practice better. Build your future.**
 
-> **Learn. Practice. Build. Become Job-Ready.**
+Loomis is a student-focused AI learning platform designed to help Computer Science students organize their learning, improve problem-solving skills, practice Data Structures and Algorithms, and track their academic and career progress.
 
-Loomis is an AI-powered learning and job-readiness platform designed to help students build technical skills, practice coding, analyze their resumes, track their progress, and prepare for software engineering opportunities.
+It brings study planning, coding practice, AI-assisted learning, and resume analysis together in one workspace.
 
-## ✨ Features
+**Live Demo:** https://loomis-bob-the-builder4.vercel.app/
 
-* 📊 **Personalized Dashboard** — Track your learning progress and performance.
-* 🧠 **AI-Powered Learning** — Get personalized recommendations based on your goals and skill gaps.
-* 📄 **Resume Analysis** — Analyze your resume and receive actionable feedback and improvement suggestions.
-* 💻 **Coding Practice** — Practice Data Structures & Algorithms and track your progress.
-* 🎯 **Goals & Planning** — Set learning and career goals and monitor your progress.
-* 📚 **Learning Paths** — Follow structured paths to develop relevant technical skills.
-* 📈 **Progress Tracking** — Monitor your coding, learning, and career development.
-* 🏆 **Achievements** — Track milestones and accomplishments.
-* 🔍 **Job Readiness** — Identify skill gaps and focus your learning on becoming internship/job ready.
+---
 
-## 🛠️ Tech Stack
+## Features
 
-### Frontend
+### 1. Dashboard
+- Centralized learning overview.
+- Weekly learning activity visualization.
+- Skill mastery tracking.
+- Daily learning focus and progress overview.
+- Personalized learning insights.
 
-* React.js
-* JavaScript
-* HTML5
-* CSS3
-* React Router
-* React Icons
-* Vite
+### 2. Study Plan
+- Personalized study planning interface.
+- Learning goals and task management.
+- Study progress tracking.
+- Organized learning schedules.
 
-### Backend
+### 3. Practice
+- Pattern-oriented DSA question bank.
+- Questions organized by topics and difficulty.
+- Question filtering and browsing.
+- Bookmarking and practice organization.
+- Coding practice interface.
 
-*  Node.js, Express.js
+### 4. Loomis AI
+- AI-assisted learning interface.
+- Contextual learning assistance.
+- Concept explanations and study guidance.
+- Learning recommendations.
 
-### Database
+### 5. Resume
+- Resume analysis interface.
+- Job description analysis.
+- Skill-gap identification workflow.
+- Resume-to-learning roadmap concept.
 
-* MongoDB
+### 6. Settings
+- Profile management.
+- Appearance preferences.
+- Light and Dark themes.
+- Workspace preferences.
 
-### AI
+---
 
-* AI-powered resume and learning analysis
+## Tech Stack
 
-## 🖥️ Application
+| Category | Technologies |
+|---|---|
+| Frontend | React 19, JavaScript (ES6+) |
+| Build Tool | Vite |
+| Routing | React Router |
+| Styling | CSS3 |
+| Icons | React Icons |
+| Data Visualization | Custom CSS and SVG |
+| Deployment | Vercel |
+| Version Control | Git, GitHub |
 
-### Dashboard
+---
 
-The Loomis dashboard provides an overview of your learning progress, coding activity, goals, and achievements.
+## Performance Optimization
 
-### Resume Analysis
+Loomis uses route-based code splitting to load workspace pages on demand.
 
-Upload your resume and receive AI-powered analysis, including:
+Recent performance improvements include:
 
-* Resume quality assessment
-* ATS-oriented feedback
-* Skills analysis
-* Strengths and weaknesses
-* Improvement recommendations
-* Career-focused suggestions
+- Implemented React `lazy()` and `Suspense` for workspace routes.
+- Replaced Recharts with a lightweight custom CSS/SVG chart.
+- Removed the unused Recharts dependency and its associated packages.
+- Reduced unnecessary JavaScript delivered with the Dashboard route.
 
-### Coding Practice
+**Dashboard bundle optimization:**
 
-Practice DSA problems and track:
+| Metric | Before | After |
+|---|---:|---:|
+| Overview page JavaScript | 369.00 kB | 15.57 kB |
+| Reduction | — | 95.8% |
 
-* Problems attempted
-* Accuracy
-* Bookmarked questions
-* Topic progress
-* Coding goals
+*Production build measurements using Vite.*
 
-## 🎯 Vision
+---
 
-Loomis aims to bring learning, coding practice, career preparation, and resume improvement into a single platform.
-
-Instead of simply completing courses, Loomis focuses on helping students:
-
-**Learn → Practice → Build → Analyze → Improve → Become Job-Ready**
-
-## 🚧 Project Status
-
-Loomis is currently under active development.
-
-New features, backend functionality, AI capabilities, and improvements are continuously being added.
-
-## ⚙️ Getting Started
+## Getting Started
 
 ### Prerequisites
 
-Make sure you have installed:
-
-* Node.js
-* npm
-* Git
+- Node.js
+- npm
+- Git
 
 ### Installation
 
 Clone the repository:
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone <YOUR_GITHUB_REPOSITORY_URL>
 ```
 
-Navigate into the project:
+Navigate to the frontend directory:
 
 ```bash
-cd project-01
+cd project-01/frontend
 ```
 
 Install dependencies:
@@ -117,47 +122,74 @@ Start the development server:
 npm run dev
 ```
 
-Open the local URL provided by Vite in your browser.
+Open the local URL displayed in your terminal.
 
-## 📁 Project Structure
+### Production Build
 
-```text
-src/
-├── components/
-├── pages/
-├── assets/
-├── styles/
-├── App.jsx
-└── main.jsx
-
-public/
+```bash
+npm run build
 ```
 
-## 🔮 Future Improvements
+To preview the production build:
 
-* Advanced AI career recommendations
-* Job description vs. resume matching
-* Personalized skill-gap learning paths
-* Resume version tracking
-* More DSA and coding challenges
-* Interview preparation
-* Real-time career analytics
-* Job/internship recommendations
-
-## 👨‍💻 Author
-
-**Daksh Chaudhary**
-
-B.Tech Computer Science & Engineering
-Manipal University Jaipur
-
-Interested in:
-
-* Full-Stack Development
-* Artificial Intelligence
-* Data Structures & Algorithms
-* Software Engineering
+```bash
+npm run preview
+```
 
 ---
 
-⭐ If you find Loomis interesting, feel free to explore the project and follow its development.
+## Project Structure
+
+```text
+project-01/
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── data/
+│   │   ├── features/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   │
+│   ├── package.json
+│   └── vite.config.js
+│
+└── README.md
+```
+
+---
+
+## Current Development Status
+
+Loomis is under active development.
+
+The current version focuses on the frontend experience, workspace architecture, and interactive learning workflows. Some AI-powered and analytical capabilities currently use prototype or simulated interactions.
+
+Future development is focused on:
+
+- Backend architecture and API integration.
+- Authentication and user-specific data persistence.
+- LLM-powered tutoring and learning recommendations.
+- Adaptive study planning.
+- Intelligent DSA performance analysis.
+- Resume and job-description processing.
+- Personalized career readiness tracking.
+
+---
+
+## Vision
+
+The long-term vision of Loomis is to create an intelligent learning environment that helps Computer Science students move from learning concepts to mastering skills through a continuous cycle:
+
+**Learn → Practice → Assess → Improve**
+
+Rather than being just another study planner or chatbot, Loomis aims to connect a student's learning activity, problem-solving performance, and career goals into one adaptive platform.
+
+---
+
+**Built with React and Vite.**
