@@ -1,166 +1,100 @@
-import { useState } from "react";
-import {
-  FiUser,
-  FiCamera,
-  FiMail,
-  FiCalendar,
-  FiTarget,
-  FiTrendingUp,
-  FiAward,
-  FiClock,
-  FiEdit2,
-} from "react-icons/fi";
-import { HiFire } from "react-icons/hi";
 import "./ProfilePage.css";
+import { Link } from "react-router-dom";
+import { FiCalendar, FiCode, FiEdit2, FiMail, FiMapPin, FiZap, FiActivity } from "react-icons/fi";
+import { useWorkspace } from "../context/WorkspaceContext";
+import { Badge } from "../components/workspace/WorkspaceUI";
 
-const STATS = [
-  { label: "Day streak", value: "14", icon: HiFire },
-  { label: "Questions solved", value: "128", icon: FiTarget },
-  { label: "Avg. score", value: "82%", icon: FiTrendingUp },
-  { label: "Badges earned", value: "6", icon: FiAward },
-];
-
-const FOCUS_TOPICS = [
-  "Data Structures & Algorithms",
-  "System Design",
-  "Behavioral",
-];
-
-const RECENT_ACTIVITY = [
-  { title: "Completed mock interview — System Design", time: "2 hours ago" },
-  { title: "Solved 5 questions in Question Bank", time: "Yesterday" },
-  { title: "Hit a 14-day streak", time: "Yesterday" },
-  { title: "Updated Study Plan focus topics", time: "3 days ago" },
-];
-
-function StatCard({ label, value, icon: Icon }) {
-  return (
-    <div className="profile-stat-card">
-      <div className="profile-stat-icon">
-        <Icon />
-      </div>
-      <div>
-        <p className="profile-stat-value">{value}</p>
-        <p className="profile-stat-label">{label}</p>
-      </div>
-    </div>
-  );
-}
-
-export default function Profile() {
-  const [isEditing, setIsEditing] = useState(false);
+export default function ProfilePage() {
+  const { profile, initials, preferences, practiceProgress, totalQuestions } = useWorkspace();
 
   return (
-    <div className="profile-page">
-      {/* Header */}
-      <div className="profile-page-header">
-        <div className="profile-hero">
-          <div className="profile-hero-avatar-wrap">
-            <div className="profile-hero-avatar">DC</div>
-            <button type="button" className="profile-avatar-edit-btn" aria-label="Change photo">
-              <FiCamera />
-            </button>
-          </div>
-
-          <div className="profile-hero-info">
-            <h1>Daksh</h1>
-            <p className="profile-hero-role">Student</p>
-            <div className="profile-hero-meta">
-              <span>
-                <FiMail /> daksh@example.com
-              </span>
-              <span>
-                <FiCalendar /> Joined March 2025
-              </span>
-            </div>
-          </div>
+    <div className="lm-page">
+      <div className="lm-page-head">
+        <div>
+          <h1 className="lm-page-title">Profile</h1>
+          <p className="lm-page-subtitle">
+            Unified student profile synced with your Settings and Practice progress.
+          </p>
         </div>
-
-        <button
-          type="button"
-          className="profile-edit-btn"
-          onClick={() => setIsEditing((v) => !v)}
-        >
-          <FiEdit2 /> {isEditing ? "Save changes" : "Edit profile"}
-        </button>
+        <Link to="/main/settings" className="lm-btn lm-btn--secondary">
+          <FiEdit2 size={14} /> Edit in Settings
+        </Link>
       </div>
 
-      {/* Stats */}
-      <div className="profile-stats-grid">
-        {STATS.map((stat) => (
-          <StatCard key={stat.label} {...stat} />
-        ))}
-      </div>
-
-      <div className="profile-layout">
-        {/* Left column */}
-        <div className="profile-main">
-          <section className="profile-section">
-            <h2 className="profile-section-title">
-              <FiUser /> About
-            </h2>
-            {isEditing ? (
-              <textarea
-                className="profile-textarea"
-                placeholder="Write a short bio..."
-                defaultValue=""
-              />
-            ) : (
-              <p className="profile-bio-text">
-                No bio added yet. Click "Edit profile" to introduce yourself.
-              </p>
+      <section className="lm-card pf-hero">
+        {profile.avatar ? (
+          <img src={profile.avatar} alt={profile.name} className="pf-avatar pf-avatar--img" />
+        ) : (
+          <span className="pf-avatar" aria-hidden="true">{initials}</span>
+        )}
+        <div className="pf-hero__body">
+          <h2>{profile.name}</h2>
+          <p className="pf-hero__role">{profile.role}</p>
+          <div className="pf-hero__meta">
+            <span><FiMail size={13} aria-hidden="true" /> {profile.email}</span>
+            {profile.college && (
+              <span><FiMapPin size={13} aria-hidden="true" /> {profile.college} · {profile.gradYear}</span>
             )}
-          </section>
-
-          <section className="profile-section">
-            <h2 className="profile-section-title">
-              <FiTarget /> Focus topics
-            </h2>
-            <div className="profile-chip-group">
-              {FOCUS_TOPICS.map((topic) => (
-                <span key={topic} className="profile-chip">
-                  {topic}
-                </span>
-              ))}
-            </div>
-          </section>
-
-          <section className="profile-section">
-            <h2 className="profile-section-title">
-              <FiClock /> Recent activity
-            </h2>
-            <ul className="profile-activity-list">
-              {RECENT_ACTIVITY.map((item, i) => (
-                <li key={i} className="profile-activity-item">
-                  <span className="profile-activity-dot" />
-                  <div>
-                    <p className="profile-activity-title">{item.title}</p>
-                    <p className="profile-activity-time">{item.time}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+            <span><FiCalendar size={13} aria-hidden="true" /> Joined {profile.joined}</span>
+          </div>
+          {profile.bio && <p className="pf-hero__bio">{profile.bio}</p>}
         </div>
+      </section>
 
-        {/* Right column */}
-        <aside className="profile-side">
-          <section className="profile-section">
-            <h2 className="profile-section-title">
-              <FiAward /> Badges
-            </h2>
-            <div className="profile-badge-grid">
-              {["7-Day Streak", "First Mock Interview", "50 Questions", "System Design Novice"].map(
-                (badge) => (
-                  <div key={badge} className="profile-badge">
-                    <FiAward />
-                    <span>{badge}</span>
-                  </div>
-                )
-              )}
-            </div>
-          </section>
-        </aside>
+      <section className="pf-stats">
+        <div className="lm-card lm-card--compact dash-kpi">
+          <div className="dash-kpi__top">
+            <span>Learning streak</span>
+            <FiZap size={14} className="dash-kpi__icon" aria-hidden="true" />
+          </div>
+          <div className="dash-kpi__value">{profile.streakDays} days</div>
+        </div>
+        <div className="lm-card lm-card--compact dash-kpi">
+          <div className="dash-kpi__top">
+            <span>Questions solved</span>
+            <FiCode size={14} className="dash-kpi__icon" aria-hidden="true" />
+          </div>
+          <div className="dash-kpi__value">
+            {practiceProgress.solvedIds.length}
+            <span className="dash-kpi__denom"> / {totalQuestions}</span>
+          </div>
+        </div>
+        <div className="lm-card lm-card--compact dash-kpi">
+          <div className="dash-kpi__top">
+            <span>Daily goal</span>
+            <FiCalendar size={14} className="dash-kpi__icon" aria-hidden="true" />
+          </div>
+          <div className="dash-kpi__value">{Math.round(Number(preferences.dailyGoal) / 60)}h / day</div>
+        </div>
+      </section>
+
+      <div className="pf-grid">
+        <section className="lm-card">
+          <h2 className="lm-section-title" style={{ marginBottom: 12 }}>Focus areas</h2>
+          <div className="res-chips">
+            {preferences.focusTopics.map((topic) => (
+              <Badge key={topic} tone="accent">{topic}</Badge>
+            ))}
+          </div>
+        </section>
+
+        <section className="lm-card">
+          <div className="lm-section-head">
+            <h2 className="lm-section-title">Recent practice activity</h2>
+            <FiActivity size={14} className="dash-kpi__icon" aria-hidden="true" />
+          </div>
+          <div className="dash-activity-list">
+            {practiceProgress.submissions.slice(0, 5).map((sub) => (
+              <div key={sub.id} className="dash-activity-item">
+                <div className="dash-activity-item__main">
+                  <span className="dash-activity-item__title">{sub.questionTitle}</span>
+                  <span className="dash-activity-item__meta">{sub.language} · {sub.timestamp}</span>
+                </div>
+                <Badge tone={sub.status === "Accepted" ? "success" : "neutral"}>{sub.status}</Badge>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

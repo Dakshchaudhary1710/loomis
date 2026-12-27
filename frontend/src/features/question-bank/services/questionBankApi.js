@@ -1,5 +1,9 @@
-// API client service template
-export const apiClient = {
-  get: async (url) => fetch(url).then(r => r.json()),
-  post: async (url, body) => fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) }).then(r => r.json()),
+import { apiClient } from "../../../services/api";
+
+export const questionBankApi = {
+  isConfigured: apiClient.isConfigured,
+  listPatterns: () => apiClient.get("/practice/patterns"),
+  listQuestions: (params = "") => apiClient.get(`/practice/questions${params}`),
+  submitSolution: (questionId, payload) =>
+    apiClient.post(`/practice/questions/${questionId}/submissions`, payload),
 };

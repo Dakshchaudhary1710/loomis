@@ -1,5 +1,8 @@
-// API client service template
-export const apiClient = {
-  get: async (url) => fetch(url).then(r => r.json()),
-  post: async (url, body) => fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) }).then(r => r.json()),
+import { apiClient } from "../../../services/api";
+
+export const aiCoachApi = {
+  isConfigured: apiClient.isConfigured,
+  listConversations: () => apiClient.get("/ai-coach/conversations"),
+  sendMessage: (conversationId, payload) =>
+    apiClient.post(`/ai-coach/conversations/${conversationId}/messages`, payload),
 };

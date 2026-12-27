@@ -1,371 +1,33 @@
-import React, { useEffect, useMemo, useState } from "react";
 import "./QuestionBankPage.css";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FiArrowLeft,
+  FiBookmark,
+  FiBookOpen,
+  FiCheck,
+  FiCheckCircle,
+  FiClock,
+  FiCode,
+  FiCpu,
+  FiPlay,
+  FiRotateCcw,
+  FiSearch,
+  FiSend,
+  FiX,
+} from "react-icons/fi";
+import { DSA_PATTERNS } from "../data/practiceData";
+import { useWorkspace } from "../context/WorkspaceContext";
+import { Badge, Button, EmptyState, ProgressBar, Tabs } from "../components/workspace/WorkspaceUI";
 
-/**
- * Question Bank
- * -------------
- * Full page: stat tiles, filter bar (category/pattern/difficulty/company/role),
- * question list (left) + detail panel (right) with tabs, and a
- * "Practice Now" compiler modal.
- *
- * Question data is generated from small metadata tables below instead of
- * being hand-written one-by-one — swap the generators for a real API call
- * (e.g. GET /api/questions) and the rest of the component keeps working,
- * as long as the response shape matches what generateCategoryQuestions()
- * / generateRoleQuestions() produce.
- */
-
-/* ============================== METADATA ============================== */
-
-const COMPANY_META = {
-  google: { label: "G", color: "#4285F4" },
-  amazon: { label: "a", color: "#FF9900" },
-  microsoft: { label: "M", color: "#5E5E5E" },
-  meta: { label: "∞", color: "#0668E1" },
-  bloomberg: { label: "B", color: "#000000" },
+const DIFFICULTY_TONE = {
+  Easy: "success",
+  Medium: "warning",
+  Hard: "danger",
 };
 
-const COMPANY_COMBOS = [
-  ["google", "amazon", "microsoft"],
-  ["amazon", "meta", "bloomberg"],
-  ["google", "meta"],
-  ["microsoft", "bloomberg", "amazon"],
-  ["google", "amazon", "meta", "microsoft"],
-];
+const DIFFICULTY_RANK = { Easy: 1, Medium: 2, Hard: 3 };
 
-const UPDATED_CYCLE = ["1 day ago", "3 days ago", "5 days ago", "1 week ago", "2 weeks ago"];
-const DIFFICULTY_CYCLE = ["Easy", "Medium", "Hard"];
-
-// Category -> icon / color / the patterns that live inside that category
-const CATEGORY_META = {
-  Arrays: { icon: "🔢", color: "#22C55E", patterns: ["Two Pointers", "Sliding Window", "Prefix Sum", "Kadane's Algorithm", "Hash Map"] },
-  Tree: { icon: "🌳", color: "#F97316", patterns: ["DFS", "BFS", "Binary Search Tree", "Tree Recursion"] },
-  Design: { icon: "🗄️", color: "#EF4444", patterns: ["Hash Map + Linked List", "Heap", "Trie"] },
-  JavaScript: { icon: "🌐", color: "#22C55E", patterns: ["Closures", "Event Loop", "Prototypes", "DOM & Events"] },
-  Queue: { icon: "📚", color: "#F97316", patterns: ["Two Stacks", "Circular Buffer", "Monotonic Queue"] },
-  "Dynamic Programming": { icon: "🧮", color: "#8B5CF6", patterns: ["Memoization", "Tabulation", "0/1 Knapsack"] },
-  Graphs: { icon: "🕸️", color: "#0EA5E9", patterns: ["DFS", "BFS", "Union Find", "Topological Sort"] },
-  Strings: { icon: "🔤", color: "#EC4899", patterns: ["Sliding Window", "Two Pointers", "Backtracking"] },
-  "Linked List": { icon: "🔗", color: "#14B8A6", patterns: ["Fast & Slow Pointers", "Reversal", "Dummy Node"] },
-  Sorting: { icon: "📶", color: "#F59E0B", patterns: ["Merge Sort", "Quick Sort", "Binary Search"] },
-};
-
-const CATEGORY_PARAM = {
-  Arrays: "nums",
-  Tree: "root",
-  Design: "params",
-  JavaScript: "input",
-  Queue: "queue",
-  "Dynamic Programming": "n",
-  Graphs: "graph",
-  Strings: "s",
-  "Linked List": "head",
-  Sorting: "arr",
-};
-
-// Role -> icon / color / the topics that stand in for "patterns" in that role
-const ROLE_META = {
-  Frontend: { icon: "🖥️", color: "#0EA5E9", topics: ["React", "CSS", "Accessibility", "Browser APIs", "Performance"] },
-  Backend: { icon: "🛠️", color: "#8B5CF6", topics: ["REST APIs", "Databases", "System Design", "Authentication", "Caching"] },
-  "Full Stack": { icon: "🧩", color: "#F59E0B", topics: ["React", "REST APIs", "Databases", "System Design", "CSS"] },
-  Data: { icon: "📊", color: "#22C55E", topics: ["SQL", "Statistics", "ETL Pipelines", "Machine Learning", "Data Modeling"] },
-};
-
-const ROLE_PARAM = {
-  Frontend: "props",
-  Backend: "req",
-  "Full Stack": "input",
-  Data: "data",
-};
-
-/* ============================== HELPERS ============================== */
-
-function slug(str) {
-  return str.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-}
-
-function accRate(difficulty, index) {
-  const base = difficulty === "Easy" ? 82 : difficulty === "Medium" ? 58 : 33;
-  const wobble = (index % 5) * 2 - 4; // -4..+4
-  return `${Math.max(15, Math.min(96, base + wobble)).toFixed(1)}%`;
-}
-
-function avgTimeFor(difficulty, index) {
-  const base = difficulty === "Easy" ? 7 : difficulty === "Medium" ? 15 : 24;
-  return `${base + (index % 3)} mins`;
-}
-
-function makeStarter(fnName, param) {
-  return {
-    javascript: `function ${fnName}(${param}) {\n  // your code here\n}`,
-    python: `def ${fnName}(${param}):\n    # your code here\n    pass`,
-    java: `class Solution {\n    public void ${fnName}(/* ${param} */) {\n        // your code here\n    }\n}`,
-    cpp: `void ${fnName}(/* ${param} */) {\n    // your code here\n}`,
-  };
-}
-
-/* ============================== SEED QUESTIONS ============================== */
-/* The 5 original, fully hand-written questions — kept as-is, now tagged
-   with category + pattern + starter code so they slot into the generated set. */
-
-const SEED_QUESTIONS = [
-  {
-    id: "q1",
-    title: "Two Sum",
-    difficulty: "Easy",
-    icon: "🔢",
-    iconColor: "#22C55E",
-    description:
-      "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.",
-    tags: ["Arrays"],
-    category: "Arrays",
-    pattern: "Hash Map",
-    role: null,
-    companies: ["google", "amazon", "microsoft"],
-    updated: "3 days ago",
-    bookmarked: true,
-    attempted: true,
-    acceptanceRate: "49.1%",
-    avgTime: "12 mins",
-    examples: [
-      { input: "nums = [2,7,11,15], target = 9", output: "[0,1]", explanation: "Because nums[0] + nums[1] == 9, we return [0, 1]." },
-      { input: "nums = [3,2,4], target = 6", output: "[1,2]" },
-    ],
-    answer:
-      "Use a hash map to store each number's index as you iterate. For each number, check if target minus that number already exists in the map — if so, you've found your pair in a single pass, giving O(n) time.",
-    aiExplanation:
-      "The brute-force approach checks every pair, which costs O(n²). The hash map trick trades space for time: by remembering numbers you've already seen, you can look up the complement instantly instead of scanning again. This is a common pattern for 'find a pair that satisfies a condition' problems.",
-    followUps: [
-      "What if the array is sorted — can you solve it in O(1) space?",
-      "What if there can be multiple valid pairs and you need all of them?",
-      "How would this change if the input was a stream instead of a fixed array?",
-    ],
-    similar: ["3Sum", "Two Sum II - Input Array Is Sorted", "Subarray Sum Equals K"],
-    starterCode: makeStarter("twoSum", "nums, target"),
-  },
-  {
-    id: "q2",
-    title: "Binary Tree Inorder Traversal",
-    difficulty: "Medium",
-    icon: "🌳",
-    iconColor: "#F97316",
-    description: "Given the root of a binary tree, return the inorder traversal of its nodes' values.",
-    tags: ["Tree"],
-    category: "Tree",
-    pattern: "DFS",
-    role: null,
-    companies: ["google", "meta", "amazon"],
-    updated: "5 days ago",
-    bookmarked: false,
-    attempted: false,
-    acceptanceRate: "72.4%",
-    avgTime: "9 mins",
-    examples: [{ input: "root = [1,null,2,3]", output: "[1,3,2]" }],
-    answer:
-      "Recursively traverse left subtree, visit the node, then traverse right subtree. An iterative version uses an explicit stack to simulate the recursion.",
-    aiExplanation:
-      "Inorder traversal on a binary search tree visits nodes in sorted order, which is why this pattern shows up so often — it's the foundation for validating BSTs, finding the kth smallest element, and more.",
-    followUps: ["Can you do this iteratively without recursion?", "How would you do a Morris traversal in O(1) space?"],
-    similar: ["Binary Tree Preorder Traversal", "Validate Binary Search Tree", "Kth Smallest Element in a BST"],
-    starterCode: makeStarter("inorderTraversal", "root"),
-  },
-  {
-    id: "q3",
-    title: "LRU Cache Design",
-    difficulty: "Hard",
-    icon: "🗄️",
-    iconColor: "#EF4444",
-    description: "Design a data structure that follows the constraints of a Least Recently Used (LRU) cache.",
-    tags: ["Design"],
-    category: "Design",
-    pattern: "Hash Map + Linked List",
-    role: null,
-    companies: ["amazon", "microsoft", "bloomberg"],
-    updated: "1 week ago",
-    bookmarked: false,
-    attempted: true,
-    acceptanceRate: "41.3%",
-    avgTime: "22 mins",
-    examples: [{ input: "capacity = 2; put(1,1); put(2,2); get(1); put(3,3); get(2)", output: "1, then -1 (evicted)" }],
-    answer:
-      "Combine a hash map (for O(1) lookup) with a doubly linked list (for O(1) reordering/eviction). The map stores key → node; the list tracks recency order, moving accessed nodes to the front and evicting from the back.",
-    aiExplanation:
-      "The key insight is that neither structure alone gets you O(1) for both get and put — a hash map alone can't track order cheaply, and a linked list alone can't look up in O(1). Combining them is the classic trade-off.",
-    followUps: ["How would you make this thread-safe?", "How would an LFU (least frequently used) cache differ?"],
-    similar: ["LFU Cache", "Design Twitter", "All O`one Data Structure"],
-    starterCode: makeStarter("LRUCache", "capacity"),
-  },
-  {
-    id: "q4",
-    title: "What is Event Delegation in JavaScript?",
-    difficulty: "Easy",
-    icon: "🌐",
-    iconColor: "#22C55E",
-    description: "Explain the concept of event delegation in JavaScript with an example.",
-    tags: ["JavaScript"],
-    category: "JavaScript",
-    pattern: "DOM & Events",
-    role: null,
-    companies: ["google", "meta", "microsoft"],
-    updated: "1 week ago",
-    bookmarked: false,
-    attempted: false,
-    acceptanceRate: "88.0%",
-    avgTime: "6 mins",
-    examples: [],
-    answer:
-      "Event delegation attaches a single listener to a parent element instead of individual listeners on each child, relying on event bubbling. When a child is clicked, the event bubbles up and the parent's handler can check event.target to figure out which child triggered it.",
-    aiExplanation:
-      "This matters most for performance and dynamically added elements — instead of re-attaching listeners every time you add a new list item, one listener on the parent automatically covers new children too.",
-    followUps: ["When would event delegation NOT be the right choice?", "How does stopPropagation() interact with delegation?"],
-    similar: ["Explain the JavaScript Event Loop", "What is Debouncing vs Throttling?"],
-    starterCode: makeStarter("handleDelegatedClick", "event"),
-  },
-  {
-    id: "q5",
-    title: "Implement Stack using Queues",
-    difficulty: "Medium",
-    icon: "📚",
-    iconColor: "#F97316",
-    description: "Implement a last-in-first-out (LIFO) stack using only two queues.",
-    tags: ["Queue"],
-    category: "Queue",
-    pattern: "Two Stacks",
-    role: null,
-    companies: ["google", "meta", "amazon"],
-    updated: "1 week ago",
-    bookmarked: false,
-    attempted: false,
-    acceptanceRate: "64.7%",
-    avgTime: "10 mins",
-    examples: [{ input: "push(1); push(2); top(); pop()", output: "2, then 2" }],
-    answer:
-      "Push the new element into an empty queue, then dequeue and re-enqueue all older elements behind it — this makes the most recently pushed element sit at the front of the queue, mimicking LIFO order.",
-    aiExplanation:
-      "This is a good exercise in translating between FIFO and LIFO semantics by shifting where the 'cost' of the operation lives — here push is O(n) instead of pop, unlike a normal stack.",
-    followUps: ["Can you make pop O(1) instead of push?", "How would you implement a queue using two stacks instead?"],
-    similar: ["Implement Queue using Stacks", "Design Circular Queue"],
-    starterCode: makeStarter("MyStack", ""),
-  },
-];
-
-/* ============================== GENERATORS ============================== */
-
-function generateCategoryQuestions() {
-  const categories = Object.keys(CATEGORY_META);
-  const seededCounts = {};
-  SEED_QUESTIONS.forEach((q) => {
-    seededCounts[q.category] = (seededCounts[q.category] || 0) + 1;
-  });
-
-  const result = [...SEED_QUESTIONS];
-  let globalIndex = SEED_QUESTIONS.length;
-
-  categories.forEach((cat) => {
-    const meta = CATEGORY_META[cat];
-    const already = seededCounts[cat] || 0;
-    const toGenerate = 10 - already; // 10 per category, 100 total
-
-    for (let i = 0; i < toGenerate; i++) {
-      const pattern = meta.patterns[i % meta.patterns.length];
-      const difficulty = DIFFICULTY_CYCLE[globalIndex % DIFFICULTY_CYCLE.length];
-      const companies = COMPANY_COMBOS[globalIndex % COMPANY_COMBOS.length];
-      const param = CATEGORY_PARAM[cat];
-      const n = already + i + 1;
-
-      result.push({
-        id: `cat-${slug(cat)}-${n}`,
-        title: `${cat} #${n} — ${pattern}`,
-        difficulty,
-        icon: meta.icon,
-        iconColor: meta.color,
-        description: `Practice the ${pattern} pattern with a ${difficulty.toLowerCase()} ${cat.toLowerCase()} problem.`,
-        tags: [cat],
-        category: cat,
-        pattern,
-        role: null,
-        companies,
-        updated: UPDATED_CYCLE[globalIndex % UPDATED_CYCLE.length],
-        bookmarked: globalIndex % 7 === 0,
-        attempted: globalIndex % 3 === 0,
-        acceptanceRate: accRate(difficulty, globalIndex),
-        avgTime: avgTimeFor(difficulty, globalIndex),
-        examples: [{ input: "See problem statement", output: "Varies by input" }],
-        answer: `Apply the ${pattern} pattern: identify the invariant it relies on, then adapt the template to this ${cat.toLowerCase()} problem.`,
-        aiExplanation: `This problem fits ${pattern} because it lets you avoid brute-force complexity by exploiting structure already present in the input.`,
-        followUps: [
-          "How would you adapt this if the input were much larger?",
-          "Can you solve a variant of this with an extra constraint added?",
-        ],
-        similar: [`${cat} Pattern Practice`, `${pattern} Deep Dive`],
-        starterCode: makeStarter("solve", param),
-      });
-      globalIndex++;
-    }
-  });
-
-  return result;
-}
-
-function generateRoleQuestions(role) {
-  const meta = ROLE_META[role];
-  const param = ROLE_PARAM[role] || "input";
-  const result = [];
-  let idx = 0;
-
-  meta.topics.forEach((topic) => {
-    for (let i = 0; i < 10; i++) {
-      const difficulty = DIFFICULTY_CYCLE[idx % DIFFICULTY_CYCLE.length];
-      const companies = COMPANY_COMBOS[idx % COMPANY_COMBOS.length];
-      const n = i + 1;
-
-      result.push({
-        id: `role-${slug(role)}-${slug(topic)}-${n}`,
-        title: `${role} #${idx + 1} — ${topic}`,
-        difficulty,
-        icon: meta.icon,
-        iconColor: meta.color,
-        description: `A ${difficulty.toLowerCase()} ${role} interview question focused on ${topic}.`,
-        tags: [topic],
-        category: topic,
-        pattern: topic,
-        role,
-        companies,
-        updated: UPDATED_CYCLE[idx % UPDATED_CYCLE.length],
-        bookmarked: idx % 8 === 0,
-        attempted: idx % 4 === 0,
-        acceptanceRate: accRate(difficulty, idx),
-        avgTime: avgTimeFor(difficulty, idx),
-        examples: [{ input: "See problem statement", output: "Varies by input" }],
-        answer: `Walk through ${topic} from first principles, then apply it to the scenario described above.`,
-        aiExplanation: `${topic} questions like this test whether you understand the trade-offs involved, not just the syntax.`,
-        followUps: [
-          `How would your approach change at scale for ${topic}?`,
-          "What would you monitor or test to catch regressions here?",
-        ],
-        similar: [`${topic} Fundamentals`, `${role} System Walkthrough`],
-        starterCode: makeStarter("solve", param),
-      });
-      idx++;
-    }
-  });
-
-  return result; // 50 total (5 topics x 10)
-}
-
-const CATEGORY_QUESTIONS = generateCategoryQuestions(); // 100 total
-const ROLE_QUESTIONS = {
-  Frontend: generateRoleQuestions("Frontend"),
-  Backend: generateRoleQuestions("Backend"),
-  "Full Stack": generateRoleQuestions("Full Stack"),
-  Data: generateRoleQuestions("Data"),
-}; // 50 each
-
-const DIFFICULTY_OPTIONS = ["All Difficulties", "Easy", "Medium", "Hard"];
-const COMPANY_OPTIONS = ["All Companies", "Google", "Amazon", "Microsoft", "Meta", "Bloomberg"];
-const ROLE_OPTIONS = ["All Roles", "Frontend", "Backend", "Full Stack", "Data"];
-const TABS = ["All Questions", "Bookmarked", "Attempted", "Recently Added"];
-const DETAIL_TABS = ["Question", "Answer", "AI Explanation", "Follow-ups", "Similar"];
 const LANGUAGES = [
   { id: "javascript", label: "JavaScript" },
   { id: "python", label: "Python" },
@@ -373,523 +35,662 @@ const LANGUAGES = [
   { id: "cpp", label: "C++" },
 ];
 
-/* ============================== MAIN COMPONENT ============================== */
+function masteryFromRatio(solved, total) {
+  if (total === 0 || solved === 0) return { label: "Not Started", tone: "neutral" };
+  const pct = (solved / total) * 100;
+  if (pct >= 67) return { label: "Strong", tone: "success" };
+  if (pct >= 34) return { label: "In Progress", tone: "accent" };
+  return { label: "Needs Focus", tone: "warning" };
+}
 
-export default function QuestionBank() {
-  const [categoryQuestions, setCategoryQuestions] = useState(CATEGORY_QUESTIONS);
-  const [roleQuestionsMap, setRoleQuestionsMap] = useState(ROLE_QUESTIONS);
+/* ========================= Coding Workspace Modal ========================= */
 
-  const [selectedId, setSelectedId] = useState(CATEGORY_QUESTIONS[0].id);
-  const [activeListTab, setActiveListTab] = useState("All Questions");
-  const [activeDetailTab, setActiveDetailTab] = useState("Question");
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All Categories");
-  const [pattern, setPattern] = useState("All Patterns");
-  const [difficulty, setDifficulty] = useState("All Difficulties");
-  const [company, setCompany] = useState("All Companies");
-  const [role, setRole] = useState("All Roles");
+function CodingWorkspace({ question, pattern, onClose }) {
+  const { practiceProgress, recordSubmission, toggleBookmark, pushToast } = useWorkspace();
+  const navigate = useNavigate();
 
-  const [practiceQuestion, setPracticeQuestion] = useState(null);
+  const [language, setLanguage] = useState("javascript");
+  const [buffers, setBuffers] = useState(() => ({ ...question.starterCode }));
+  const [leftTab, setLeftTab] = useState("problem");
+  const [status, setStatus] = useState("idle"); // idle | running | submitting
+  const [output, setOutput] = useState(null);
+  const timerRef = useRef(null);
 
-  const activeBank = role === "All Roles" ? categoryQuestions : roleQuestionsMap[role];
+  const isBookmarked = practiceProgress.bookmarkedIds.includes(question.id);
+  const history = useMemo(
+    () => practiceProgress.submissions.filter((s) => s.questionId === question.id),
+    [practiceProgress.submissions, question.id]
+  );
 
-  // Reset dataset-specific filters whenever the role dataset changes
   useEffect(() => {
-    setCategory("All Categories");
-    setPattern("All Patterns");
-    setActiveListTab("All Questions");
-    setSelectedId(activeBank[0]?.id ?? null);
-    setActiveDetailTab("Question");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role]);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener("keydown", onKey);
+      clearTimeout(timerRef.current);
+    };
+  }, [onClose]);
 
-  const categoryOptions = useMemo(() => {
-    const list = role === "All Roles" ? Object.keys(CATEGORY_META) : ROLE_META[role].topics;
-    return ["All Categories", ...list];
-  }, [role]);
+  const handleCodeChange = (val) => {
+    setBuffers((prev) => ({ ...prev, [language]: val }));
+  };
 
-  const patternOptions = useMemo(() => {
-    const source = category === "All Categories" ? activeBank : activeBank.filter((q) => q.tags.includes(category));
-    return ["All Patterns", ...new Set(source.map((q) => q.pattern))];
-  }, [activeBank, category]);
+  const handleRun = () => {
+    if (status !== "idle") return;
+    setStatus("running");
+    setOutput(null);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setStatus("idle");
+      setOutput({
+        tone: "info",
+        title: "Sample test output (local simulation)",
+        lines: [
+          `Language: ${language}`,
+          "Case 1: Expected output matched (mock check)",
+          "Case 2: Edge case check completed (mock check)",
+          "Note: Connect a code-execution backend to run real test suites.",
+        ],
+      });
+      recordSubmission(question, language, "Sample Passed", "—");
+    }, 600);
+  };
 
-  const selected = activeBank.find((q) => q.id === selectedId) ?? null;
+  const handleSubmit = () => {
+    if (status !== "idle") return;
+    setStatus("submitting");
+    setOutput(null);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setStatus("idle");
+      const mockRuntime = `${52 + (question.title.length % 28)} ms`;
+      setOutput({
+        tone: "success",
+        title: "Submission recorded (local demo)",
+        lines: [
+          `Status: Accepted · ${mockRuntime}`,
+          `Pattern: ${pattern.name}`,
+          "Added to your submission history and pattern progress.",
+        ],
+      });
+      recordSubmission(question, language, "Accepted", mockRuntime);
+      pushToast(`Marked "${question.title}" as solved`, "success");
+    }, 800);
+  };
 
-  const filtered = useMemo(() => {
-    const base = activeBank.filter((q) => {
-      if (search.trim() && !q.title.toLowerCase().includes(search.toLowerCase())) return false;
-      if (category !== "All Categories" && !q.tags.includes(category)) return false;
-      if (pattern !== "All Patterns" && q.pattern !== pattern) return false;
-      if (difficulty !== "All Difficulties" && q.difficulty !== difficulty) return false;
-      if (company !== "All Companies" && !q.companies.includes(company.toLowerCase())) return false;
-      return true;
+  const handleAskAI = () => {
+    onClose();
+    navigate("/main/aicoach", {
+      state: {
+        prompt: `Give me a step-by-step hint (not the full code) for "${question.title}" using the ${pattern.name} pattern.`,
+      },
     });
-
-    if (activeListTab === "Bookmarked") return base.filter((q) => q.bookmarked);
-    if (activeListTab === "Attempted") return base.filter((q) => q.attempted);
-    if (activeListTab === "Recently Added") return base.slice(0, 5);
-    return base;
-  }, [activeBank, activeListTab, search, category, pattern, difficulty, company]);
-
-  function toggleBookmark(id) {
-    if (role === "All Roles") {
-      setCategoryQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, bookmarked: !q.bookmarked } : q)));
-    } else {
-      setRoleQuestionsMap((prev) => ({
-        ...prev,
-        [role]: prev[role].map((q) => (q.id === id ? { ...q, bookmarked: !q.bookmarked } : q)),
-      }));
-    }
-  }
-
-  function resetFilters() {
-    setSearch("");
-    setCategory("All Categories");
-    setPattern("All Patterns");
-    setDifficulty("All Difficulties");
-    setCompany("All Companies");
-    setRole("All Roles");
-  }
-
-  const stats = useMemo(() => {
-    const total = activeBank.length;
-    const bookmarked = activeBank.filter((q) => q.bookmarked).length;
-    const attempted = activeBank.filter((q) => q.attempted).length;
-    const accuracy = total
-      ? Math.round(activeBank.reduce((sum, q) => sum + parseFloat(q.acceptanceRate), 0) / total)
-      : 0;
-    return { total, bookmarked, attempted, accuracy };
-  }, [activeBank]);
+  };
 
   return (
-    <div className="qb">
-      {/* ---------- Header ---------- */}
-      <div className="qb__header">
-        <div>
-          <h1 className="qb__title">Question Bank</h1>
-          <p className="qb__subtitle">Practice interview questions by topic, pattern, company, or role.</p>
+    <div className="cw-overlay" role="dialog" aria-modal="true" aria-label={`Coding workspace: ${question.title}`}>
+      <div className="cw-shell">
+        {/* Top toolbar */}
+        <div className="cw-topbar">
+          <div className="cw-topbar__left">
+            <button type="button" className="lm-icon-btn" onClick={onClose} aria-label="Close workspace">
+              <FiArrowLeft size={16} />
+            </button>
+            <div className="cw-topbar__title-wrap">
+              <span className="cw-topbar__pattern">{pattern.name}</span>
+              <h2 className="cw-topbar__title">{question.title}</h2>
+            </div>
+            <Badge tone={DIFFICULTY_TONE[question.difficulty]}>{question.difficulty}</Badge>
+          </div>
+
+          <div className="cw-topbar__right">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => toggleBookmark(question.id)}
+              aria-pressed={isBookmarked}
+            >
+              <FiBookmark size={14} fill={isBookmarked ? "currentColor" : "none"} />
+              {isBookmarked ? "Saved" : "Save"}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={handleAskAI}>
+              <FiCpu size={14} /> Ask Loomis AI
+            </Button>
+            <button type="button" className="lm-icon-btn" onClick={onClose} aria-label="Close dialog">
+              <FiX size={16} />
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* ---------- Stat tiles ---------- */}
-      <div className="qb__stats">
-        <StatTile icon="</>" iconBg="#EFEBFF" label="Total Questions" value={stats.total} note={role === "All Roles" ? "Across all categories" : `${role} role`} noteColor="#6E56E8" />
-        <StatTile icon="🔖" iconBg="#E6F9EF" label="Bookmarked" value={stats.bookmarked} note="View all" noteColor="#6E56E8" />
-        <StatTile icon="🎯" iconBg="#FFF1E6" label="Attempted" value={stats.attempted} note="View all" noteColor="#6E56E8" />
-        <StatTile icon="📊" iconBg="#E8F1FF" label="Avg. Accuracy" value={`${stats.accuracy}%`} note="Across current view" noteColor="#22C55E" />
-      </div>
+        {/* Split body */}
+        <div className="cw-body">
+          {/* Left: problem + submission history */}
+          <div className="cw-pane cw-pane--left">
+            <Tabs
+              ariaLabel="Problem panel tabs"
+              activeId={leftTab}
+              onChange={setLeftTab}
+              items={[
+                { id: "problem", label: "Description" },
+                { id: "history", label: "Submissions", count: history.length },
+              ]}
+            />
 
-      {/* ---------- Filter bar ---------- */}
-      <div className="qb__filters">
-        <div className="qb__search">
-          <span className="qb__search-icon">🔍</span>
-          <input placeholder="Search in questions..." value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        <Dropdown
-          value={category}
-          onChange={(v) => {
-            setCategory(v);
-            setPattern("All Patterns");
-          }}
-          options={categoryOptions}
-        />
-        <Dropdown value={pattern} onChange={setPattern} options={patternOptions} />
-        <Dropdown value={difficulty} onChange={setDifficulty} options={DIFFICULTY_OPTIONS} />
-        <Dropdown value={company} onChange={setCompany} options={COMPANY_OPTIONS} />
-        <Dropdown value={role} onChange={setRole} options={ROLE_OPTIONS} />
-        <button className="qb__reset-btn" onClick={resetFilters}>
-          ↺ Reset
-        </button>
-      </div>
+            {leftTab === "problem" ? (
+              <div className="cw-problem">
+                <p className="cw-problem__desc">{question.description}</p>
 
-      {/* ---------- Body: list + detail ---------- */}
-      <div className="qb__body">
-        <div className="qb__list-col">
-          <div className="qb__list-header">
-            <div className="qb__tabs">
-              {TABS.map((tab) => (
-                <button
-                  key={tab}
-                  className={`qb__tab ${activeListTab === tab ? "qb__tab--active" : ""}`}
-                  onClick={() => setActiveListTab(tab)}
+                <div className="cw-problem__meta">
+                  <span>Acceptance: <strong>{question.acceptance}</strong></span>
+                  <span>Avg. time: <strong>{question.avgTime}</strong></span>
+                </div>
+
+                <div className="cw-examples">
+                  {question.examples.map((ex, i) => (
+                    <div key={i} className="cw-example">
+                      <span className="cw-example__label">Example {i + 1}</span>
+                      <div className="cw-example__box lm-mono">
+                        <div><span>Input:</span> {ex.input}</div>
+                        <div><span>Output:</span> {ex.output}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {question.companies?.length > 0 && (
+                  <div className="cw-companies">
+                    <span className="cw-example__label">Commonly asked at</span>
+                    <div className="cw-companies__list">
+                      {question.companies.map((c) => (
+                        <Badge key={c} tone="neutral">{c}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="cw-history">
+                {history.length === 0 ? (
+                  <EmptyState
+                    icon={FiClock}
+                    title="No submissions yet"
+                    description="Run sample tests or submit your solution to build a history for this problem."
+                  />
+                ) : (
+                  history.map((sub) => (
+                    <div key={sub.id} className="cw-history__row">
+                      <div>
+                        <Badge tone={sub.status === "Accepted" ? "success" : "neutral"}>
+                          {sub.status}
+                        </Badge>
+                        <span className="cw-history__lang">{sub.language}</span>
+                      </div>
+                      <span className="cw-history__meta">
+                        {sub.runtime} · {sub.timestamp}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right: editor + console */}
+          <div className="cw-pane cw-pane--right">
+            <div className="cw-editor-toolbar">
+              <select
+                className="lm-select cw-lang-select"
+                aria-label="Programming language"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.id} value={l.id}>{l.label}</option>
+                ))}
+              </select>
+
+              <div className="cw-editor-actions">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleCodeChange(question.starterCode[language])}
+                  title="Reset to starter code"
                 >
-                  {tab}
-                  {tab === "Recently Added" ? " (5)" : ""}
-                </button>
+                  <FiRotateCcw size={13} /> Reset
+                </Button>
+                <Button size="sm" variant="secondary" onClick={handleRun} disabled={status !== "idle"}>
+                  <FiPlay size={13} /> {status === "running" ? "Running…" : "Run"}
+                </Button>
+                <Button size="sm" variant="primary" onClick={handleSubmit} disabled={status !== "idle"}>
+                  <FiSend size={13} /> {status === "submitting" ? "Submitting…" : "Submit"}
+                </Button>
+              </div>
+            </div>
+
+            <textarea
+              className="cw-editor lm-mono"
+              value={buffers[language] || ""}
+              onChange={(e) => handleCodeChange(e.target.value)}
+              spellCheck={false}
+              aria-label="Code editor"
+            />
+
+            <div className={`cw-console ${output ? `is-${output.tone}` : ""}`}>
+              <div className="cw-console__head">Test Output</div>
+              {!output && status === "idle" && (
+                <p className="cw-console__hint">
+                  Click <strong>Run</strong> to test sample cases or <strong>Submit</strong> to record progress.
+                </p>
+              )}
+              {status !== "idle" && (
+                <p className="cw-console__hint">
+                  {status === "running" ? "Running sample checks…" : "Recording submission…"}
+                </p>
+              )}
+              {output && (
+                <div className="cw-console__output">
+                  <strong>{output.title}</strong>
+                  {output.lines.map((line, i) => (
+                    <p key={i}>{line}</p>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========================= Main Practice Page ========================= */
+
+export default function QuestionBankPage() {
+  const { practiceProgress, toggleBookmark } = useWorkspace();
+  const navigate = useNavigate();
+
+  const [selectedPatternId, setSelectedPatternId] = useState(null);
+  const [search, setSearch] = useState("");
+  const [masteryFilter, setMasteryFilter] = useState("all");
+  const [difficultyFilter, setDifficultyFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("default");
+  const [activeQuestion, setActiveQuestion] = useState(null);
+
+  const enrichedPatterns = useMemo(() => {
+    return DSA_PATTERNS.map((p) => {
+      const total = p.questions.length;
+      const solved = p.questions.filter((q) => practiceProgress.solvedIds.includes(q.id)).length;
+      const pct = total ? Math.round((solved / total) * 100) : 0;
+      const mastery = masteryFromRatio(solved, total);
+      return { ...p, total, solved, pct, mastery };
+    });
+  }, [practiceProgress.solvedIds]);
+
+  const filteredPatterns = useMemo(() => {
+    return enrichedPatterns.filter((p) => {
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const matchesPattern = p.name.toLowerCase().includes(q) || p.shortDesc.toLowerCase().includes(q);
+        const matchesQuestion = p.questions.some((item) => item.title.toLowerCase().includes(q));
+        if (!matchesPattern && !matchesQuestion) return false;
+      }
+      if (masteryFilter === "strong") return p.mastery.label === "Strong";
+      if (masteryFilter === "progress") return p.mastery.label === "In Progress";
+      if (masteryFilter === "focus") return p.mastery.label === "Needs Focus";
+      if (masteryFilter === "new") return p.mastery.label === "Not Started";
+      return true;
+    });
+  }, [enrichedPatterns, search, masteryFilter]);
+
+  const selectedPattern = useMemo(
+    () => enrichedPatterns.find((p) => p.id === selectedPatternId) || null,
+    [enrichedPatterns, selectedPatternId]
+  );
+
+  const patternQuestions = useMemo(() => {
+    if (!selectedPattern) return [];
+    let list = [...selectedPattern.questions];
+    if (difficultyFilter !== "All") {
+      list = list.filter((q) => q.difficulty === difficultyFilter);
+    }
+    if (sortBy === "difficulty-asc") {
+      list.sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty]);
+    } else if (sortBy === "difficulty-desc") {
+      list.sort((a, b) => DIFFICULTY_RANK[b.difficulty] - DIFFICULTY_RANK[a.difficulty]);
+    } else if (sortBy === "acceptance") {
+      list.sort((a, b) => parseFloat(b.acceptance) - parseFloat(a.acceptance));
+    }
+    return list;
+  }, [selectedPattern, difficultyFilter, sortBy]);
+
+  const resetFilters = () => {
+    setSearch("");
+    setMasteryFilter("all");
+  };
+
+  /* -------------------- Pattern Detail View -------------------- */
+  if (selectedPattern) {
+    return (
+      <div className="lm-page">
+        <div className="pr-detail-nav">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSelectedPatternId(null);
+              setDifficultyFilter("All");
+              setSortBy("default");
+            }}
+          >
+            <FiArrowLeft size={14} /> All patterns
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              navigate("/main/aicoach", {
+                state: {
+                  prompt: `Teach me the ${selectedPattern.name} pattern step by step with recognition cues and one annotated example.`,
+                },
+              })
+            }
+          >
+            <FiCpu size={14} /> Explain with Loomis AI
+          </Button>
+        </div>
+
+        <section className="lm-card pr-detail-hero">
+          <div className="pr-detail-hero__main">
+            <div className="pr-detail-hero__badges">
+              <Badge tone={selectedPattern.mastery.tone}>{selectedPattern.mastery.label}</Badge>
+              <Badge tone="neutral">{selectedPattern.proficiency}</Badge>
+            </div>
+            <h1 className="lm-page-title">{selectedPattern.name}</h1>
+            <p className="lm-page-subtitle">{selectedPattern.explanation}</p>
+          </div>
+          <div className="pr-detail-hero__stats">
+            <div className="pr-detail-stat">
+              <span>Completed</span>
+              <strong>
+                {selectedPattern.solved} / {selectedPattern.total}
+              </strong>
+            </div>
+            <ProgressBar
+              value={selectedPattern.pct}
+              tone={selectedPattern.mastery.tone === "success" ? "success" : "accent"}
+              size="lg"
+              label={`${selectedPattern.name} completion`}
+            />
+            <span className="lm-section-meta">{selectedPattern.pct}% mastery · Spaced revision enabled</span>
+          </div>
+        </section>
+
+        <section className="pr-detail-guides">
+          <div className="lm-card">
+            <h2 className="lm-section-title" style={{ marginBottom: 10 }}>Recognition cues</h2>
+            <ul className="pr-cue-list">
+              {selectedPattern.cues.map((cue) => (
+                <li key={cue}>{cue}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lm-card">
+            <h2 className="lm-section-title" style={{ marginBottom: 10 }}>When to use</h2>
+            <p className="pr-guide-text">{selectedPattern.whenToUse}</p>
+          </div>
+
+          <div className="lm-card">
+            <h2 className="lm-section-title" style={{ marginBottom: 10 }}>Learning resources</h2>
+            <div className="pr-resources">
+              {selectedPattern.resources.map((res) => (
+                <div key={res.title} className="pr-resource-row">
+                  <FiBookOpen size={14} className="dash-kpi__icon" aria-hidden="true" />
+                  <div>
+                    <p>{res.title}</p>
+                    <span>
+                      {res.type} · {res.duration}
+                    </span>
+                  </div>
+                </div>
               ))}
             </div>
-            <Dropdown value="Sort by: Latest" onChange={() => {}} options={["Sort by: Latest", "Sort by: Difficulty", "Sort by: Acceptance"]} plain />
+          </div>
+        </section>
+
+        <section className="lm-card">
+          <div className="pr-q-head">
+            <div>
+              <h2 className="lm-section-title">Practice problems</h2>
+              <span className="lm-section-meta">
+                {patternQuestions.length} problem{patternQuestions.length !== 1 ? "s" : ""} shown
+              </span>
+            </div>
+
+            <div className="pr-q-controls">
+              <div className="pr-diff-pills" role="group" aria-label="Filter by difficulty">
+                {["All", "Easy", "Medium", "Hard"].map((d) => (
+                  <Button
+                    key={d}
+                    size="sm"
+                    variant={difficultyFilter === d ? "primary" : "ghost"}
+                    onClick={() => setDifficultyFilter(d)}
+                  >
+                    {d}
+                  </Button>
+                ))}
+              </div>
+              <select
+                className="lm-select pr-sort-select"
+                aria-label="Sort problems"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="default">Sort: Recommended</option>
+                <option value="difficulty-asc">Difficulty: Easy → Hard</option>
+                <option value="difficulty-desc">Difficulty: Hard → Easy</option>
+                <option value="acceptance">Acceptance: High → Low</option>
+              </select>
+            </div>
           </div>
 
-          <div className="qb__list">
-            {filtered.length === 0 && <div className="qb__empty">No questions match your filters.</div>}
-            {filtered.map((q) => (
-              <QuestionListItem
-                key={q.id}
-                question={q}
-                isSelected={q.id === selectedId}
-                onSelect={() => {
-                  setSelectedId(q.id);
-                  setActiveDetailTab("Question");
-                }}
-                onToggleBookmark={() => toggleBookmark(q.id)}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="qb__detail-col">
-          {selected ? (
-            <QuestionDetail
-              question={selected}
-              activeTab={activeDetailTab}
-              onTabChange={setActiveDetailTab}
-              onClose={() => setSelectedId(null)}
-              onToggleBookmark={() => toggleBookmark(selected.id)}
-              onPracticeNow={() => setPracticeQuestion(selected)}
+          {patternQuestions.length === 0 ? (
+            <EmptyState
+              icon={FiCode}
+              title="No problems match this filter"
+              description="Try switching back to All difficulties."
+              action={
+                <Button size="sm" onClick={() => setDifficultyFilter("All")}>
+                  Reset difficulty
+                </Button>
+              }
             />
           ) : (
-            <div className="qb__detail-empty">Select a question to see details.</div>
+            <div className="pr-table-wrap">
+              <table className="pr-table">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Problem</th>
+                    <th>Difficulty</th>
+                    <th>Acceptance</th>
+                    <th>Avg. Time</th>
+                    <th className="pr-col-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {patternQuestions.map((q) => {
+                    const isSolved = practiceProgress.solvedIds.includes(q.id);
+                    const isSaved = practiceProgress.bookmarkedIds.includes(q.id);
+                    return (
+                      <tr key={q.id}>
+                        <td>
+                          {isSolved ? (
+                            <span className="pr-status is-solved" title="Solved">
+                              <FiCheckCircle size={15} />
+                            </span>
+                          ) : (
+                            <span className="pr-status" aria-label="Not solved" />
+                          )}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="pr-q-link"
+                            onClick={() => setActiveQuestion(q)}
+                          >
+                            {q.title}
+                          </button>
+                        </td>
+                        <td>
+                          <Badge tone={DIFFICULTY_TONE[q.difficulty]}>{q.difficulty}</Badge>
+                        </td>
+                        <td className="pr-num">{q.acceptance}</td>
+                        <td className="pr-num">{q.avgTime}</td>
+                        <td className="pr-col-right">
+                          <div className="pr-row-actions">
+                            <button
+                              type="button"
+                              className={`lm-icon-btn ${isSaved ? "pr-saved" : ""}`}
+                              onClick={() => toggleBookmark(q.id)}
+                              aria-label={isSaved ? "Remove bookmark" : "Bookmark problem"}
+                            >
+                              <FiBookmark size={14} fill={isSaved ? "currentColor" : "none"} />
+                            </button>
+                            <Button size="sm" variant="secondary" onClick={() => setActiveQuestion(q)}>
+                              Solve
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {activeQuestion && (
+          <CodingWorkspace
+            question={activeQuestion}
+            pattern={selectedPattern}
+            onClose={() => setActiveQuestion(null)}
+          />
+        )}
+      </div>
+    );
+  }
+
+  /* -------------------- Patterns Catalog View -------------------- */
+  const totalSolved = practiceProgress.solvedIds.length;
+  const totalCount = DSA_PATTERNS.reduce((sum, p) => sum + p.questions.length, 0);
+
+  return (
+    <div className="lm-page">
+      <div className="lm-page-head">
+        <div>
+          <h1 className="lm-page-title">Practice</h1>
+          <p className="lm-page-subtitle">
+            Build transferable intuition by mastering core DSA patterns before memorizing problems.
+          </p>
+        </div>
+        <Badge tone="neutral">
+          <FiCheck size={12} /> {totalSolved} / {totalCount} solved across 14 patterns
+        </Badge>
+      </div>
+
+      {/* Filter Toolbar */}
+      <div className="pr-toolbar">
+        <div className="lm-search-field pr-search">
+          <FiSearch aria-hidden="true" />
+          <input
+            type="text"
+            className="lm-input"
+            placeholder="Search patterns or problem titles…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search patterns or problems"
+          />
+        </div>
+
+        <div className="pr-mastery-filters" role="group" aria-label="Filter by mastery state">
+          {[
+            { id: "all", label: "All" },
+            { id: "strong", label: "Strong" },
+            { id: "progress", label: "In Progress" },
+            { id: "focus", label: "Needs Focus" },
+            { id: "new", label: "Not Started" },
+          ].map((item) => (
+            <Button
+              key={item.id}
+              size="sm"
+              variant={masteryFilter === item.id ? "primary" : "secondary"}
+              onClick={() => setMasteryFilter(item.id)}
+            >
+              {item.label}
+            </Button>
+          ))}
+          {(search || masteryFilter !== "all") && (
+            <Button size="sm" variant="ghost" onClick={resetFilters}>
+              Reset
+            </Button>
           )}
         </div>
       </div>
 
-      {practiceQuestion && (
-        <CompilerModal question={practiceQuestion} onClose={() => setPracticeQuestion(null)} />
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------ Sub-components ------------------------------ */
-
-function StatTile({ icon, iconBg, label, value, note, noteColor }) {
-  return (
-    <div className="qb-stat">
-      <div className="qb-stat__icon" style={{ background: iconBg }}>
-        {icon}
-      </div>
-      <div>
-        <div className="qb-stat__label">{label}</div>
-        <div className="qb-stat__value">{value}</div>
-        <div className="qb-stat__note" style={{ color: noteColor }}>
-          {note}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Dropdown({ value, onChange, options, plain }) {
-  return (
-    <select className={`qb-dropdown ${plain ? "qb-dropdown--plain" : ""}`} value={value} onChange={(e) => onChange(e.target.value)}>
-      {options.map((opt) => (
-        <option key={opt} value={opt}>
-          {opt}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function CompanyBadges({ companies }) {
-  const shown = companies.slice(0, 3);
-  const extra = companies.length - shown.length;
-  return (
-    <div className="qb-companies">
-      {shown.map((c) => {
-        const meta = COMPANY_META[c] ?? { label: "?", color: "#999" };
-        return (
-          <span key={c} className="qb-company-badge" style={{ background: meta.color }} title={c}>
-            {meta.label}
-          </span>
-        );
-      })}
-      {extra > 0 && <span className="qb-company-more">+{extra}</span>}
-    </div>
-  );
-}
-
-function DifficultyBadge({ difficulty }) {
-  const map = {
-    Easy: { bg: "#E6F9EF", color: "#16A34A" },
-    Medium: { bg: "#FFF1E0", color: "#D97706" },
-    Hard: { bg: "#FDE8E8", color: "#DC2626" },
-  };
-  const style = map[difficulty] ?? map.Easy;
-  return (
-    <span className="qb-difficulty" style={{ background: style.bg, color: style.color }}>
-      {difficulty}
-    </span>
-  );
-}
-
-function PatternBadge({ pattern }) {
-  if (!pattern) return null;
-  return <span className="qb-pattern">{pattern}</span>;
-}
-
-function QuestionListItem({ question, isSelected, onSelect, onToggleBookmark }) {
-  return (
-    <div className={`qb-item ${isSelected ? "qb-item--active" : ""}`} onClick={onSelect}>
-      <div className="qb-item__icon" style={{ background: `${question.iconColor}1A`, color: question.iconColor }}>
-        {question.icon}
-      </div>
-
-      <div className="qb-item__body">
-        <div className="qb-item__top">
-          <DifficultyBadge difficulty={question.difficulty} />
-          <PatternBadge pattern={question.pattern} />
-        </div>
-        <div className="qb-item__title">{question.title}</div>
-        <p className="qb-item__desc">{question.description}</p>
-        <div className="qb-item__tags">
-          {question.tags.map((t) => (
-            <span key={t} className="qb-tag">
-              {t}
-            </span>
-          ))}
-        </div>
-        <div className="qb-item__footer">
-          <CompanyBadges companies={question.companies} />
-          <span className="qb-item__updated">{question.updated}</span>
-        </div>
-      </div>
-
-      <button
-        className={`qb-item__bookmark ${question.bookmarked ? "qb-item__bookmark--active" : ""}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleBookmark();
-        }}
-        aria-label="Toggle bookmark"
-      >
-        🔖
-      </button>
-    </div>
-  );
-}
-
-function QuestionDetail({ question, activeTab, onTabChange, onClose, onToggleBookmark, onPracticeNow }) {
-  return (
-    <div className="qb-detail">
-      <div className="qb-detail__header">
-        <div>
-          <div className="qb-detail__title-row">
-            <h2>{question.title}</h2>
-            <DifficultyBadge difficulty={question.difficulty} />
-            <PatternBadge pattern={question.pattern} />
-          </div>
-          <div className="qb-detail__tags">
-            {question.tags.map((t) => (
-              <span key={t} className="qb-tag">
-                {t}
-              </span>
-            ))}
-          </div>
-        </div>
-        <button className="qb-detail__close" onClick={onClose} aria-label="Close">
-          ✕
-        </button>
-      </div>
-
-      <div className="qb-detail__asked">
-        <span>Asked in:</span>
-        <CompanyBadges companies={question.companies} />
-      </div>
-
-      <div className="qb-detail__tabs">
-        {DETAIL_TABS.map((tab) => (
-          <button
-            key={tab}
-            className={`qb-detail__tab ${activeTab === tab ? "qb-detail__tab--active" : ""}`}
-            onClick={() => onTabChange(tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      <div className="qb-detail__content">
-        {activeTab === "Question" && (
-          <>
-            <p className="qb-detail__desc">{question.description}</p>
-            {question.examples.map((ex, i) => (
-              <div key={i} className="qb-example">
-                <div className="qb-example__label">Example {i + 1}:</div>
-                <div className="qb-example__box">
-                  <div><strong>Input:</strong> {ex.input}</div>
-                  <div><strong>Output:</strong> {ex.output}</div>
-                  {ex.explanation && <div><strong>Explanation:</strong> {ex.explanation}</div>}
-                </div>
-              </div>
-            ))}
-          </>
-        )}
-
-        {activeTab === "Answer" && <p className="qb-detail__desc">{question.answer}</p>}
-
-        {activeTab === "AI Explanation" && <p className="qb-detail__desc">{question.aiExplanation}</p>}
-
-        {activeTab === "Follow-ups" && (
-          <ul className="qb-detail__list">
-            {question.followUps.map((f, i) => (
-              <li key={i}>{f}</li>
-            ))}
-          </ul>
-        )}
-
-        {activeTab === "Similar" && (
-          <ul className="qb-detail__list qb-detail__list--links">
-            {question.similar.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="qb-detail__meta">
-        <div>
-          <div className="qb-detail__meta-label">Acceptance Rate</div>
-          <div className="qb-detail__meta-value">{question.acceptanceRate}</div>
-        </div>
-        <div>
-          <div className="qb-detail__meta-label">Difficulty</div>
-          <div className="qb-detail__meta-value" style={{ color: question.difficulty === "Easy" ? "#16A34A" : question.difficulty === "Medium" ? "#D97706" : "#DC2626" }}>
-            {question.difficulty}
-          </div>
-        </div>
-        <div>
-          <div className="qb-detail__meta-label">Avg. Time</div>
-          <div className="qb-detail__meta-value">{question.avgTime}</div>
-        </div>
-      </div>
-
-      <div className="qb-detail__actions">
-        <button className="qb-btn qb-btn--ghost">✨ AI Explain</button>
-        <button className="qb-btn qb-btn--primary" onClick={onPracticeNow}>▶ Practice Now</button>
-        <button className={`qb-btn qb-btn--ghost ${question.bookmarked ? "qb-btn--bookmarked" : ""}`} onClick={onToggleBookmark}>
-          🔖 {question.bookmarked ? "Bookmarked" : "Bookmark"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------ Compiler Modal ------------------------------ */
-
-function CompilerModal({ question, onClose }) {
-  const [language, setLanguage] = useState("javascript");
-  const [code, setCode] = useState(question.starterCode.javascript);
-  const [running, setRunning] = useState(false);
-  const [output, setOutput] = useState(null);
-
-  function handleLanguageChange(lang) {
-    setLanguage(lang);
-    setCode(question.starterCode[lang]);
-    setOutput(null);
-  }
-
-  function handleRun() {
-    setRunning(true);
-    setOutput(null);
-    setTimeout(() => {
-      setRunning(false);
-      setOutput({
-        type: "run",
-        lines: [
-          "Running your code against sample test cases...",
-          "✓ Test case 1 passed",
-          "✓ Test case 2 passed",
-          "All sample tests passed. Try Submit to run the full suite.",
-        ],
-      });
-    }, 700);
-  }
-
-  function handleSubmit() {
-    setRunning(true);
-    setOutput(null);
-    setTimeout(() => {
-      setRunning(false);
-      const runtime = 48 + Math.floor(Math.random() * 60);
-      const beats = 55 + Math.floor(Math.random() * 40);
-      setOutput({
-        type: "submit",
-        lines: [
-          "Accepted ✅",
-          `Runtime: ${runtime} ms (beats ${beats}% of ${language} submissions)`,
-          "Memory: 42.1 MB",
-        ],
-      });
-    }, 1000);
-  }
-
-  return (
-    <div className="qb-compiler-overlay" onClick={onClose}>
-      <div className="qb-compiler" onClick={(e) => e.stopPropagation()}>
-        {/* Left: problem panel */}
-        <div className="qb-compiler__left">
-          <div className="qb-compiler__problem-header">
-            <h3>{question.title}</h3>
-            <DifficultyBadge difficulty={question.difficulty} />
-          </div>
-          <PatternBadge pattern={question.pattern} />
-          <p className="qb-compiler__desc">{question.description}</p>
-
-          {question.examples.map((ex, i) => (
-            <div key={i} className="qb-example">
-              <div className="qb-example__label">Example {i + 1}:</div>
-              <div className="qb-example__box">
-                <div><strong>Input:</strong> {ex.input}</div>
-                <div><strong>Output:</strong> {ex.output}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Right: editor + console */}
-        <div className="qb-compiler__right">
-          <div className="qb-compiler__toolbar">
-            <select
-              className="qb-compiler__lang-select"
-              value={language}
-              onChange={(e) => handleLanguageChange(e.target.value)}
-            >
-              {LANGUAGES.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-            <button className="qb-compiler__close" onClick={onClose} aria-label="Close compiler">
-              ✕
-            </button>
-          </div>
-
-          <textarea
-            className="qb-compiler__editor"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            spellCheck={false}
+      {/* Patterns Grid */}
+      {filteredPatterns.length === 0 ? (
+        <div className="lm-card">
+          <EmptyState
+            icon={FiSearch}
+            title="No patterns found"
+            description="No DSA patterns match your current search or mastery filter."
+            action={
+              <Button size="sm" onClick={resetFilters}>
+                Reset filters
+              </Button>
+            }
           />
-
-          <div className="qb-compiler__actions">
-            <button className="qb-btn qb-btn--ghost" onClick={handleRun} disabled={running}>
-              {running ? "Running..." : "▶ Run"}
-            </button>
-            <button className="qb-btn qb-btn--primary" onClick={handleSubmit} disabled={running}>
-              {running ? "Submitting..." : "Submit"}
-            </button>
-          </div>
-
-          <div className={`qb-compiler__console ${output?.type === "submit" ? "qb-compiler__console--accepted" : ""}`}>
-            {!output && !running && <p className="qb-compiler__console-hint">Output will appear here after you Run or Submit.</p>}
-            {running && <p className="qb-compiler__console-hint">Compiling and running against test cases…</p>}
-            {output && output.lines.map((line, i) => <p key={i}>{line}</p>)}
-          </div>
         </div>
-      </div>
+      ) : (
+        <section className="pr-grid" aria-label="DSA patterns">
+          {filteredPatterns.map((pattern) => (
+            <button
+              key={pattern.id}
+              type="button"
+              className="lm-card lm-card--interactive pr-pattern-card"
+              onClick={() => setSelectedPatternId(pattern.id)}
+            >
+              <div className="pr-pattern-card__top">
+                <Badge tone={pattern.mastery.tone}>{pattern.mastery.label}</Badge>
+                <span className="pr-pattern-card__prof">{pattern.proficiency}</span>
+              </div>
+              <h2 className="pr-pattern-card__title">{pattern.name}</h2>
+              <p className="pr-pattern-card__desc">{pattern.shortDesc}</p>
+              <div className="pr-pattern-card__footer">
+                <div className="pr-pattern-card__meta">
+                  <span>
+                    {pattern.solved} / {pattern.total} completed
+                  </span>
+                  <strong>{pattern.pct}%</strong>
+                </div>
+                <ProgressBar
+                  value={pattern.pct}
+                  size="sm"
+                  tone={pattern.mastery.tone === "success" ? "success" : "accent"}
+                  label={`${pattern.name} progress`}
+                />
+              </div>
+            </button>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

@@ -1,355 +1,396 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
 import "./OverviewPage.css";
-
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  FaCompass,
-  FaCode,
-  FaRobot,
-  FaChartColumn,
-  FaAward,
-  FaArrowRight,
-  FaFire,
-  FaCheck,
-  FaCircleExclamation,
-  FaBolt,
-  FaChevronDown,
-  FaChevronUp,
-  FaCalendarDays,
-  FaTrophy,
-  FaListCheck,
-  FaLock,
-} from "react-icons/fa6";
-import { FiTarget, FiLayers, FiActivity, FiTrendingUp } from "react-icons/fi";
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+} from "recharts";
+import {
+  FiArrowRight,
+  FiCheck,
+  FiClock,
+  FiCode,
+  FiCompass,
+  FiZap,
+  FiCheckSquare,
+  FiActivity,
+  FiAlertCircle,
+} from "react-icons/fi";
+import { useWorkspace } from "../context/WorkspaceContext";
+import { DSA_PATTERNS, WEEKLY_ACTIVITY_SAMPLE } from "../data/practiceData";
+import { readStorage, STORAGE_KEYS, writeStorage } from "../utils/storage";
+import { Badge, Button, ProgressBar } from "../components/workspace/WorkspaceUI";
 
-const TOPICS_DATA = [
-  {
-    id: "react",
-    name: "React & Modern UI",
-    score: 82,
-    status: "mastered",
-    color: "#22C55E",
-    subtopics: [
-      { name: "Components & JSX", score: 95 },
-      { name: "Hooks & Context API", score: 88 },
-      { name: "Fiber & Concurrent Rendering", score: 74 },
-    ],
-  },
-  {
-    id: "js",
-    name: "JavaScript Core",
-    score: 76,
-    status: "mastered",
-    color: "#6C3CF0",
-    subtopics: [
-      { name: "Language Fundamentals", score: 92 },
-      { name: "DOM & Event Loop", score: 78 },
-      { name: "Async / Await & Promises", score: 58 },
-    ],
-  },
-  {
-    id: "rest",
-    name: "REST APIs & Backend",
-    score: 54,
-    status: "needs-focus",
-    color: "#F59E0B",
-    subtopics: [
-      { name: "HTTP Methods & Headers", score: 90 },
-      { name: "Status Codes & Error Handling", score: 85 },
-      { name: "Rate Limiting & Middleware", score: 42 },
-    ],
-  },
-  {
-    id: "db",
-    name: "Databases & SQL",
-    score: 41,
-    status: "needs-focus",
-    color: "#EC4899",
-    subtopics: [
-      { name: "CRUD SQL Queries", score: 75 },
-      { name: "Joins & Relationships", score: 65 },
-      { name: "Indexing & Query Optimization", score: 28 },
-    ],
-  },
-  {
-    id: "auth",
-    name: "Authentication & Security",
-    score: 28,
-    status: "weak-gap",
-    color: "#EF4444",
-    subtopics: [
-      { name: "Cookies & Session Management", score: 45 },
-      { name: "JWT Token Implementation", score: 30 },
-      { name: "OAuth 2.0 & Role Permissions", score: 15 },
-    ],
-  },
+const DEFAULT_TODAY_TASKS = [
+  { id: "t1", title: "Solve 2 Sliding Window medium problems", meta: "Practice · ~35 min", completed: true },
+  { id: "t2", title: "Revise Lowest Common Ancestor recursion flow", meta: "Trees · ~20 min", completed: false },
+  { id: "t3", title: "Review Graph BFS vs DFS template notes", meta: "Graphs · ~25 min", completed: false },
+  { id: "t4", title: "Update resume project bullets with metrics", meta: "Resume · ~15 min", completed: false },
 ];
 
-const MONTHLY_MILESTONES = [
-  {
-    month: "Month 1",
-    title: "JavaScript & DSA Fundamentals",
-    status: "completed",
-    score: "92% Mastered",
-    tasks: "Arrays, Strings, ES6+, Closures",
-  },
-  {
-    month: "Month 2",
-    title: "React & Advanced UI Systems",
-    status: "current",
-    score: "70% in Progress",
-    tasks: "Hooks, State Management, API integration",
-  },
-  {
-    month: "Month 3",
-    title: "Backend Services, Databases & APIs",
-    status: "upcoming",
-    score: "Starts in 12 days",
-    tasks: "Node/Django, PostgreSQL, JWT Auth",
-  },
-  {
-    month: "Month 4",
-    title: "Full-Stack Projects & Job-Readiness",
-    status: "locked",
-    score: "Final Milestone",
-    tasks: "Production Project, Resume ATS & Mocks",
-  },
-];
+function ActivityTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload;
+  return (
+    <div className="dash-chart-tooltip">
+      <strong>{label}</strong>
+      <span>{row.hours} hrs studied</span>
+      <span>{row.problems} problems attempted</span>
+    </div>
+  );
+}
 
-const ACHIEVEMENTS_LIST = [
-  { id: 1, title: "First 100 Questions", icon: <FaTrophy />, color: "#F59E0B", date: "Unlocked 3d ago" },
-  { id: 2, title: "12-Day Practice Streak", icon: <FaFire />, color: "#EF4444", date: "Active Now" },
-  { id: 3, title: "React Mastery (82%)", icon: <FaBolt />, color: "#22C55E", date: "Unlocked yesterday" },
-  { id: 4, title: "Full-Stack Project MVP", icon: <FaLock />, color: "#94A3B8", date: "Month 4 Goal" },
-];
+export default function OverviewPage() {
+  const { profile, preferences, practiceProgress, totalQuestions } = useWorkspace();
 
-export default function Overview() {
-  const [topicFilter, setTopicFilter] = useState("all"); // all | mastered | focus
-  const [expandedTopic, setExpandedTopic] = useState("react");
-
-  const filteredTopics = TOPICS_DATA.filter((t) => {
-    if (topicFilter === "mastered") return t.score >= 70;
-    if (topicFilter === "focus") return t.score < 70;
-    return true;
+  const [todayTasks, setTodayTasks] = useState(() => {
+    const saved = readStorage(STORAGE_KEYS.studyFocus, null);
+    if (Array.isArray(saved) && saved.length > 0 && saved[0].id) return saved;
+    if (Array.isArray(saved) && saved.length > 0 && saved[0].text) {
+      return saved.map((item, idx) => ({
+        id: `migrated_${idx}`,
+        title: item.text,
+        meta: "Study Plan task",
+        completed: Boolean(item.completed),
+      }));
+    }
+    return DEFAULT_TODAY_TASKS;
   });
 
+  const [masteryFilter, setMasteryFilter] = useState("all");
+
+  const toggleTask = (id) => {
+    setTodayTasks((prev) => {
+      const next = prev.map((t) =>
+        t.id === id ? { ...t, completed: !t.completed } : t
+      );
+      writeStorage(STORAGE_KEYS.studyFocus, next);
+      return next;
+    });
+  };
+
+  const completedTasks = todayTasks.filter((t) => t.completed).length;
+  const weeklyHours = useMemo(
+    () => WEEKLY_ACTIVITY_SAMPLE.reduce((sum, d) => sum + d.hours, 0).toFixed(1),
+    []
+  );
+
+  const patternStats = useMemo(() => {
+    return DSA_PATTERNS.map((p) => {
+      const total = p.questions.length;
+      const solved = p.questions.filter((q) => practiceProgress.solvedIds.includes(q.id)).length;
+      const pct = total ? Math.round((solved / total) * 100) : 0;
+      const state = pct >= 67 ? "strong" : pct > 0 ? "progress" : "gap";
+      return { id: p.id, name: p.name, solved, total, pct, state };
+    });
+  }, [practiceProgress.solvedIds]);
+
+  const filteredMastery = useMemo(() => {
+    if (masteryFilter === "strong") return patternStats.filter((p) => p.state === "strong");
+    if (masteryFilter === "focus") return patternStats.filter((p) => p.state !== "strong");
+    return patternStats.slice(0, 7);
+  }, [patternStats, masteryFilter]);
+
+  const weakestPatterns = useMemo(
+    () => [...patternStats].sort((a, b) => a.pct - b.pct).slice(0, 2),
+    [patternStats]
+  );
+
+  const nextTask = todayTasks.find((t) => !t.completed);
+  const firstName = profile.name.split(" ")[0] || "Student";
+
   return (
-    <div className="overview-container">
-      {/* =========================================================================
-          1. TOP CAREER GOAL & SPRINT PROGRESS HERO
-      ========================================================================= */}
-      <section className="overview-hero-card">
-        <div className="overview-hero-left">
-          <div className="overview-hero-badge">
-            <FiTarget />
-            <span>Target Goal: Full-Stack Developer</span>
+    <div className="lm-page">
+      {/* Header */}
+      <div className="lm-page-head">
+        <div>
+          <h1 className="lm-page-title">Good to see you, {firstName}</h1>
+          <p className="lm-page-subtitle">
+            Track your progress, focus on today&apos;s priorities, and close weak DSA patterns.
+          </p>
+        </div>
+        <div className="dash-head-actions">
+          <span className="lm-sample-note">Sample analytics for preview</span>
+          <Link to="/main/studyplan" className="lm-btn lm-btn--primary">
+            Continue plan <FiArrowRight size={14} />
+          </Link>
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      <section className="dash-kpis" aria-label="Key learning metrics">
+        <div className="lm-card lm-card--compact dash-kpi">
+          <div className="dash-kpi__top">
+            <span>Weekly study time</span>
+            <FiClock size={15} className="dash-kpi__icon" aria-hidden="true" />
           </div>
-          <h1 className="overview-hero-title">
-            Internship-Ready in 4 Months <span className="sprint-pill">Month 2 Sprint</span>
-          </h1>
-          <p className="overview-hero-desc">
-            You've completed <strong>18 of 24 topics</strong> in your personalized roadmap.
-            Focus on <strong>Authentication</strong> and <strong>Database Indexing</strong> to close critical skill gaps before Month 3.
+          <div className="dash-kpi__value">{weeklyHours}h</div>
+          <div className="dash-kpi__meta">
+            Goal: {Math.round((Number(preferences.dailyGoal) * 7) / 60)}h / week
+          </div>
+        </div>
+
+        <div className="lm-card lm-card--compact dash-kpi">
+          <div className="dash-kpi__top">
+            <span>Questions solved</span>
+            <FiCode size={15} className="dash-kpi__icon" aria-hidden="true" />
+          </div>
+          <div className="dash-kpi__value">
+            {practiceProgress.solvedIds.length}
+            <span className="dash-kpi__denom"> / {totalQuestions}</span>
+          </div>
+          <div className="dash-kpi__meta">
+            {practiceProgress.attemptedIds.length} attempted recently
+          </div>
+        </div>
+
+        <div className="lm-card lm-card--compact dash-kpi">
+          <div className="dash-kpi__top">
+            <span>Learning streak</span>
+            <FiZap size={15} className="dash-kpi__icon" aria-hidden="true" />
+          </div>
+          <div className="dash-kpi__value">{profile.streakDays} days</div>
+          <div className="dash-kpi__meta">Consistent daily pace</div>
+        </div>
+
+        <div className="lm-card lm-card--compact dash-kpi">
+          <div className="dash-kpi__top">
+            <span>Today&apos;s tasks</span>
+            <FiCheckSquare size={15} className="dash-kpi__icon" aria-hidden="true" />
+          </div>
+          <div className="dash-kpi__value">
+            {completedTasks}
+            <span className="dash-kpi__denom"> / {todayTasks.length}</span>
+          </div>
+          <div className="dash-kpi__meta">
+            {completedTasks === todayTasks.length ? "All complete" : `${todayTasks.length - completedTasks} remaining`}
+          </div>
+        </div>
+      </section>
+
+      {/* Row 2: Weekly Activity + AI Daily Briefing */}
+      <section className="dash-grid-main">
+        <div className="lm-card dash-chart-card">
+          <div className="lm-section-head">
+            <div>
+              <h2 className="lm-section-title">Weekly activity</h2>
+              <span className="lm-section-meta">Study hours logged over the past 7 days</span>
+            </div>
+            <Badge tone="neutral">{weeklyHours}h total</Badge>
+          </div>
+          <div className="dash-chart-wrap">
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={WEEKLY_ACTIVITY_SAMPLE} margin={{ top: 8, right: 6, left: -24, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--lm-border-subtle)" />
+                <XAxis
+                  dataKey="day"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "var(--lm-text-muted)", fontSize: 12 }}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "var(--lm-text-muted)", fontSize: 11 }}
+                  unit="h"
+                />
+                <Tooltip content={<ActivityTooltip />} cursor={{ fill: "var(--lm-bg-subtle)" }} />
+                <Bar dataKey="hours" fill="var(--lm-accent)" radius={[5, 5, 0, 0]} maxBarSize={36} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <aside className="lm-card dash-briefing">
+          <div className="dash-briefing__head">
+            <Badge tone="accent">
+              <FiCompass size={11} /> AI Daily Briefing
+            </Badge>
+            <span className="lm-section-meta">Updated today</span>
+          </div>
+          <p className="dash-briefing__summary">
+            Your fundamentals in <strong>Arrays &amp; Prefix Sum</strong> and{" "}
+            <strong>Two Pointers</strong> are solid. Based on current pattern coverage,{" "}
+            <strong>{weakestPatterns[0]?.name}</strong> and{" "}
+            <strong>{weakestPatterns[1]?.name}</strong> offer the highest impact next.
           </p>
 
-          <div className="overview-sprint-progress">
-            <div className="sprint-progress-meta">
-              <span>Sprint 2 Progress (React & APIs)</span>
-              <strong>68% Completed</strong>
-            </div>
-            <div className="sprint-progress-bar">
-              <div className="sprint-progress-fill" style={{ width: "68%" }}></div>
-            </div>
-          </div>
-        </div>
-
-        <div className="overview-hero-right">
-          <div className="hero-action-buttons">
-            <Link to="/main/studyplan" className="hero-btn-primary">
-              <span>Resume Study Plan</span>
-              <FaArrowRight />
-            </Link>
-            <Link to="/main/questionbank" className="hero-btn-secondary">
-              <FaCode /> Practice Weak Topics
-            </Link>
-          </div>
-
-          <div className="hero-streak-card">
-            <div className="streak-icon-wrap">
-              <FaFire className="streak-fire-icon" />
-            </div>
-            <div>
-              <div className="streak-count">12 Days Active</div>
-              <div className="streak-sub">Keep going to unlock 15-Day Badge</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          2. CORE METRICS STRIP (4 Key Pillars)
-      ========================================================================= */}
-      <section className="overview-metrics-grid">
-        <div className="metric-box">
-          <div className="metric-box-top">
-            <span className="metric-box-title">Questions Solved</span>
-            <div className="metric-box-icon" style={{ background: "#EEF3FF", color: "#3B82F6" }}>
-              <FaCode />
-            </div>
-          </div>
-          <div className="metric-box-val">420 <span className="metric-denom">/ 500</span></div>
-          <div className="metric-box-footer">
-            <span className="metric-trend up">
-              <FiTrendingUp /> +18 this week
-            </span>
-            <span className="metric-rate">84% Accuracy</span>
-          </div>
-        </div>
-
-        <div className="metric-box">
-          <div className="metric-box-top">
-            <span className="metric-box-title">Skills Mastered</span>
-            <div className="metric-box-icon" style={{ background: "#E9FBEF", color: "#22C55E" }}>
-              <FaChartColumn />
-            </div>
-          </div>
-          <div className="metric-box-val">18 <span className="metric-denom">/ 24 Topics</span></div>
-          <div className="metric-box-footer">
-            <span className="metric-progress-pct">75% Path Mastery</span>
-            <span className="metric-rate">2 in-progress</span>
-          </div>
-        </div>
-
-        <div className="metric-box">
-          <div className="metric-box-top">
-            <span className="metric-box-title">Skill Gaps Flagged</span>
-            <div className="metric-box-icon" style={{ background: "#FFEAF4", color: "#EF4444" }}>
-              <FaCircleExclamation />
-            </div>
-          </div>
-          <div className="metric-box-val" style={{ color: "#EF4444" }}>2 <span className="metric-denom">Weak Areas</span></div>
-          <div className="metric-box-footer">
-            <span className="metric-warn-text">Auth (28%) & DB Indexing (28%)</span>
-          </div>
-        </div>
-
-        <div className="metric-box">
-          <div className="metric-box-top">
-            <span className="metric-box-title">Job Readiness Score</span>
-            <div className="metric-box-icon" style={{ background: "#EEE9FF", color: "#6C3CF0" }}>
-              <FaAward />
-            </div>
-          </div>
-          <div className="metric-box-val" style={{ color: "#6C3CF0" }}>82%</div>
-          <div className="metric-box-footer">
-            <span className="metric-trend up">
-              <FiTrendingUp /> +6% this month
-            </span>
-            <span className="metric-rate">Target: 90%+</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="overview-mastery-section">
-        <div className="mastery-header">
-          <div>
-            <h3 className="section-title">Topic Mastery & Deep Understanding</h3>
-            <p className="section-subtitle">
-              Measured by real problem accuracy across subtopics — not just tutorial completion.
+          <div className="dash-briefing__rec">
+            <span className="dash-briefing__label">Recommended next action</span>
+            <p className="dash-briefing__action-title">
+              {nextTask ? nextTask.title : "Start a medium pattern problem in Graphs or DP"}
             </p>
+            <div className="dash-briefing__btns">
+              <Link to="/main/questionbank" className="lm-btn lm-btn--primary lm-btn--sm">
+                Start practice <FiArrowRight size={13} />
+              </Link>
+              <Link
+                to="/main/aicoach"
+                state={{ prompt: `Explain ${weakestPatterns[0]?.name || "Sliding Window"} recognition cues and walk me through one example.` }}
+                className="lm-btn lm-btn--secondary lm-btn--sm"
+              >
+                Ask Loomis AI
+              </Link>
+            </div>
           </div>
 
-          <div className="mastery-filters">
-            <button
-              className={`filter-btn ${topicFilter === "all" ? "active" : ""}`}
-              onClick={() => setTopicFilter("all")}
-            >
-              All Topics ({TOPICS_DATA.length})
-            </button>
-            <button
-              className={`filter-btn ${topicFilter === "mastered" ? "active" : ""}`}
-              onClick={() => setTopicFilter("mastered")}
-            >
-              Mastered ≥70% (2)
-            </button>
-            <button
-              className={`filter-btn ${topicFilter === "focus" ? "active" : ""}`}
-              onClick={() => setTopicFilter("focus")}
-            >
-              Needs Focus &lt;70% (3)
-            </button>
+          {preferences.dashboardTips && (
+            <p className="dash-briefing__tip">
+              <FiAlertCircle size={13} aria-hidden="true" />
+              Focus on pattern recognition cues before coding — spend 5 minutes outlining invariants first.
+            </p>
+          )}
+        </aside>
+      </section>
+
+      {/* Row 3: Today's Study Tasks + Continue Learning */}
+      <section className="dash-grid-split">
+        <div className="lm-card">
+          <div className="lm-section-head">
+            <div>
+              <h2 className="lm-section-title">Today&apos;s study tasks</h2>
+              <span className="lm-section-meta">
+                {completedTasks} of {todayTasks.length} completed
+              </span>
+            </div>
+            <Link to="/main/studyplan" className="lm-btn lm-btn--ghost lm-btn--sm">
+              Open plan
+            </Link>
+          </div>
+          <div className="dash-task-list">
+            {todayTasks.map((task) => (
+              <label
+                key={task.id}
+                className={`dash-task-item ${task.completed ? "is-done" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={task.completed}
+                  onChange={() => toggleTask(task.id)}
+                  className="dash-task-item__input"
+                />
+                <span className="dash-task-item__box" aria-hidden="true">
+                  {task.completed && <FiCheck size={11} />}
+                </span>
+                <span className="dash-task-item__body">
+                  <span className="dash-task-item__title">{task.title}</span>
+                  <span className="dash-task-item__meta">{task.meta}</span>
+                </span>
+              </label>
+            ))}
           </div>
         </div>
 
-        <div className="mastery-list">
-          {filteredTopics.map((topic) => {
-            const isExpanded = expandedTopic === topic.id;
-            return (
-              <div
-                key={topic.id}
-                className={`mastery-card ${isExpanded ? "expanded" : ""}`}
-                onClick={() => setExpandedTopic(isExpanded ? null : topic.id)}
-              >
-                <div className="mastery-card-main">
-                  <div className="mastery-card-left">
-                    <span
-                      className="mastery-dot"
-                      style={{ background: topic.color }}
-                    ></span>
-                    <span className="mastery-name">{topic.name}</span>
-                    <span className={`mastery-badge badge-${topic.status}`}>
-                      {topic.score >= 70 ? "Mastered" : topic.score >= 40 ? "Needs Reps" : "Critical Gap"}
-                    </span>
-                  </div>
+        <div className="lm-card">
+          <div className="lm-section-head">
+            <div>
+              <h2 className="lm-section-title">Continue learning</h2>
+              <span className="lm-section-meta">Pick up where you left off</span>
+            </div>
+          </div>
 
-                  <div className="mastery-card-right">
-                    <div className="mastery-bar-wrap">
-                      <div className="mastery-bar-track">
-                        <div
-                          className="mastery-bar-fill"
-                          style={{ width: `${topic.score}%`, background: topic.color }}
-                        ></div>
-                      </div>
-                    </div>
-                    <span className="mastery-pct-val" style={{ color: topic.color }}>
-                      {topic.score}%
-                    </span>
-                    <button className="expand-toggle-btn" aria-label="Toggle subtopics">
-                      {isExpanded ? <FaChevronUp /> : <FaChevronDown />}
-                    </button>
-                  </div>
-                </div>
-
-                {isExpanded && (
-                  <div className="mastery-subtopics-tray">
-                    <div className="subtopics-header">Subtopic Breakdown</div>
-                    <div className="subtopics-grid">
-                      {topic.subtopics.map((sub) => (
-                        <div key={sub.name} className="subtopic-item">
-                          <div className="subtopic-top">
-                            <span className="subtopic-name">{sub.name}</span>
-                            <span className="subtopic-score">{sub.score}%</span>
-                          </div>
-                          <div className="subtopic-bar">
-                            <div
-                              className="subtopic-bar-fill"
-                              style={{
-                                width: `${sub.score}%`,
-                                background: sub.score >= 70 ? "#22C55E" : sub.score >= 40 ? "#F59E0B" : "#EF4444",
-                              }}
-                            ></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+          <div className="dash-continue-list">
+            <Link to="/main/questionbank" className="dash-continue-item">
+              <div className="dash-continue-item__top">
+                <span className="dash-continue-item__kicker">DSA Pattern</span>
+                <Badge tone="warning">In Progress</Badge>
               </div>
-            );
-          })}
+              <strong>Sliding Window</strong>
+              <p>Dynamic contiguous windows for substring and subarray constraints.</p>
+              <ProgressBar value={33} tone="warning" size="sm" label="Sliding Window progress" />
+            </Link>
+
+            <Link to="/main/resumeanalysis" className="dash-continue-item">
+              <div className="dash-continue-item__top">
+                <span className="dash-continue-item__kicker">Career Readiness</span>
+                <Badge tone="accent">Resume Tool</Badge>
+              </div>
+              <strong>Compare resume against a target JD</strong>
+              <p>Identify demonstrated vs. unverified skills and build a focused prep roadmap.</p>
+            </Link>
+          </div>
         </div>
       </section>
 
+      {/* Row 4: Pattern Mastery + Recent Activity */}
+      <section className="dash-grid-main">
+        <div className="lm-card">
+          <div className="lm-section-head dash-mastery-head">
+            <div>
+              <h2 className="lm-section-title">Subject &amp; pattern mastery</h2>
+              <span className="lm-section-meta">Derived from your current practice progress</span>
+            </div>
+            <div className="dash-filter-pills" role="group" aria-label="Filter patterns">
+              {[
+                { id: "all", label: "Overview" },
+                { id: "focus", label: "Needs focus" },
+                { id: "strong", label: "Strong" },
+              ].map((pill) => (
+                <Button
+                  key={pill.id}
+                  size="sm"
+                  variant={masteryFilter === pill.id ? "primary" : "ghost"}
+                  onClick={() => setMasteryFilter(pill.id)}
+                >
+                  {pill.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="dash-mastery-list">
+            {filteredMastery.map((item) => (
+              <div key={item.id} className="dash-mastery-row">
+                <div className="dash-mastery-row__label">
+                  <span>{item.name}</span>
+                  <span className="dash-mastery-row__count">
+                    {item.solved}/{item.total} solved
+                  </span>
+                </div>
+                <div className="dash-mastery-row__bar">
+                  <ProgressBar
+                    value={item.pct}
+                    tone={item.state === "strong" ? "success" : item.state === "progress" ? "accent" : "warning"}
+                    size="sm"
+                    label={`${item.name} mastery`}
+                  />
+                </div>
+                <span className="dash-mastery-row__pct">{item.pct}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="lm-card">
+          <div className="lm-section-head">
+            <div>
+              <h2 className="lm-section-title">Recent activity</h2>
+              <span className="lm-section-meta">Latest practice submissions</span>
+            </div>
+            <FiActivity size={14} className="dash-kpi__icon" aria-hidden="true" />
+          </div>
+          <div className="dash-activity-list">
+            {practiceProgress.submissions.slice(0, 5).map((sub) => (
+              <div key={sub.id} className="dash-activity-item">
+                <div className="dash-activity-item__main">
+                  <span className="dash-activity-item__title">{sub.questionTitle}</span>
+                  <span className="dash-activity-item__meta">
+                    {sub.language} · {sub.timestamp}
+                  </span>
+                </div>
+                <Badge tone={sub.status === "Accepted" ? "success" : "neutral"}>
+                  {sub.status}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
