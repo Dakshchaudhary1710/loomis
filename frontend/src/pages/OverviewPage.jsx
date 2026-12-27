@@ -2,15 +2,6 @@ import "./OverviewPage.css";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from "recharts";
-import {
   FiArrowRight,
   FiCalendar,
   FiCheck,
@@ -43,15 +34,185 @@ const CORE_CS_SUBJECTS = [
   { id: "cn", name: "Computer Networks", pct: 35, evidence: "HTTP, TCP/IP & DNS basics" },
 ];
 
-function ActivityTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  const row = payload[0].payload;
+function WeeklyActivityChart({ data }) {
+  const [activeIndex, setActiveIndex] = useState(null);
+
+  const maxHours = useMemo(() => {
+    const peak = data.reduce((m, d) => Math.max(m, d.hours), 0);
+    return Math.max(1, Math.ceil(peak));
+  }, [data]);
+
+  const ticks = useMemo(() => {
+    const step = maxHours <= 4 ? 1 : Math.ceil(maxHours / 4);
+    const out = [];
+    for (let v = 0; v <= maxHours; v += step) out.push(v);
+    if (out[out.length - 1] < maxHours) out.push(maxHours);
+    return out;
+  }, [maxHours]);
+
+  const activeDay = activeIndex !== null ? data[activeIndex] : null;
+  const totalHours = useMemo(() => data.reduce((s, d) => s + d.hours, 0), [data]);
+  const totalProblems = useMemo(() => data.reduce((s, d) => s + d.problems, 0), [data]);
+
+  const chartTop = 10;
+  const chartBottom = 186;
+  const chartHeight = chartBottom - chartTop;
+  const chartLeft = 34;
+  const chartRight = 548;
+  const plotWidth = chartRight - chartLeft;
+  const slotWidth = plotWidth / Math.max(1, data.length);
+  const barWidth = Math.min(36, slotWidth * 0.56);
+
   return (
-    <div className="dash-chart-tooltip">
-      <strong>{label}</strong>
-      <span>{row.hours} hrs studied</span>
-      <span>{row.problems} problems attempted</span>
-    </div>
+    <figure className="dash-activity-chart" aria-label="Weekly study activity bar chart">
+      <figcaption className="dash-sr-only">
+        Weekly study activity: {totalHours.toFixed(1)} hours studied and {totalProblems} problems attempted across {data.length} days.
+      </figcaption>
+
+      <div className="dash-chart-stage">
+        <svg
+          className="dash-chart-svg"
+          viewBox="0 0 560 220"
+          role="group"
+          aria-label="Daily study hours bar chart"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          {/* Horizontal gridlines & Y-axis labels */}
+          {ticks.map((tick) => {
+            const y = chartBottom - (tick / maxHours) * chartHeight;
+            return (
+              <g key={tick} aria-hidden="true">
+                {tick > 0 && (
+                  <line
+                    x1={chartLeft}
+                    x2={chartRight}
+                    y1={y}
+                    y2={y}
+                    stroke="var(--lm-border-subtle)"
+                    strokeDasharray="3 3"
+                    strokeWidth="1"
+                  />
+                )}
+                <text
+                  x={chartLeft - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                  fill="var(--lm-text-muted)"
+                  fontSize="11"
+                >
+                  {tick}h
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Bars + day labels */}
+          {data.map((row, idx) => {
+            const slotX = chartLeft + idx * slotWidth;
+            const barX = slotX + (slotWidth - barWidth) / 2;
+            const rawH = (row.hours / maxHours) * chartHeight;
+            const barH = Math.max(row.hours > 0 ? 4 : 0, rawH);
+            const barY = chartBottom - barH;
+            const r = Math.min(5, barH / 2, barWidth / 2);
+            const isActive = activeIndex === idx;
+
+            // Rounded top-only SVG path matching Recharts radius={[5, 5, 0, 0]}
+            const barPath =
+              barH > 0
+                ? `M ${barX},${chartBottom} L ${barX},${barY + r} Q ${barX},${barY} ${barX + r},${barY} L ${barX + barWidth - r},${barY} Q ${barX + barWidth},${barY} ${barX + barWidth},${barY + r} L ${barX + barWidth},${chartBottom} Z`
+                : "";
+
+            return (
+              <g
+                key={row.day}
+                className={`dash-bar-group ${isActive ? "is-active" : ""}`}
+                tabIndex={0}
+                role="button"
+                aria-label={`${row.day}: ${row.hours} hours studied, ${row.problems} problems attempted`}
+                aria-pressed={isActive}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onMouseLeave={() => setActiveIndex(null)}
+                onFocus={() => setActiveIndex(idx)}
+                onBlur={() => setActiveIndex(null)}
+                onClick={() => setActiveIndex((prev) => (prev === idx ? null : idx))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setActiveIndex((prev) => (prev === idx ? null : idx));
+                  } else if (e.key === "Escape") {
+                    setActiveIndex(null);
+                  }
+                }}
+              >
+                <rect
+                  className="dash-bar-cursor"
+                  x={slotX + 2}
+                  y={chartTop}
+                  width={slotWidth - 4}
+                  height={chartHeight}
+                  rx="4"
+                  fill={isActive ? "var(--lm-bg-subtle)" : "transparent"}
+                />
+                {barPath && (
+                  <path
+                    d={barPath}
+                    fill={isActive ? "var(--lm-accent-hover)" : "var(--lm-accent)"}
+                    className="dash-bar-fill"
+                  />
+                )}
+                <text
+                  x={slotX + slotWidth / 2}
+                  y={chartBottom + 20}
+                  textAnchor="middle"
+                  fill={isActive ? "var(--lm-text)" : "var(--lm-text-muted)"}
+                  fontSize="12"
+                  fontWeight={isActive ? "500" : "400"}
+                >
+                  {row.day}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+
+        {activeDay && (
+          <div
+            className="dash-chart-tooltip dash-chart-tooltip--floating"
+            role="status"
+            aria-live="polite"
+            style={{
+              left: `${((chartLeft + (activeIndex + 0.5) * slotWidth) / 560) * 100}%`,
+            }}
+          >
+            <strong>{activeDay.day}</strong>
+            <span>{activeDay.hours} hrs studied</span>
+            <span>{activeDay.problems} problems attempted</span>
+          </div>
+        )}
+      </div>
+
+      {/* Non-hover accessible summary row */}
+      <div className="dash-chart-readout" aria-live="polite">
+        {activeDay ? (
+          <span>
+            <strong>{activeDay.day}:</strong> {activeDay.hours} hrs studied · {activeDay.problems} problems attempted
+          </span>
+        ) : (
+          <span>
+            Total: <strong>{totalHours.toFixed(1)} hrs</strong> · <strong>{totalProblems} problems</strong> (hover, tap, or tab bars for daily details)
+          </span>
+        )}
+      </div>
+
+      {/* Complete data list for screen readers */}
+      <ul className="dash-sr-only">
+        {data.map((row) => (
+          <li key={row.day}>
+            {row.day}: {row.hours} hours studied, {row.problems} problems attempted
+          </li>
+        ))}
+      </ul>
+    </figure>
   );
 }
 
@@ -241,25 +402,7 @@ export default function OverviewPage() {
             <Badge tone="neutral">{weeklyHours.toFixed(1)}h logged</Badge>
           </div>
           <div className="dash-chart-wrap">
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={WEEKLY_ACTIVITY_SAMPLE} margin={{ top: 8, right: 6, left: -24, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--lm-border-subtle)" />
-                <XAxis
-                  dataKey="day"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: "var(--lm-text-muted)", fontSize: 12 }}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: "var(--lm-text-muted)", fontSize: 11 }}
-                  unit="h"
-                />
-                <Tooltip content={<ActivityTooltip />} cursor={{ fill: "var(--lm-bg-subtle)" }} />
-                <Bar dataKey="hours" fill="var(--lm-accent)" radius={[5, 5, 0, 0]} maxBarSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
+            <WeeklyActivityChart data={WEEKLY_ACTIVITY_SAMPLE} />
           </div>
         </div>
 
