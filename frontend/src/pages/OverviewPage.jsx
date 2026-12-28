@@ -526,58 +526,7 @@ export default function OverviewPage() {
 
       {/* C. Skill Mastery (6 Core CS & DSA Domains) + Recent Activity */}
       <section className="dash-grid-main">
-        <div className="lm-card">
-          <div className="lm-section-head dash-mastery-head">
-            <div>
-              <h2 className="lm-section-title">Skill mastery</h2>
-              <span className="lm-section-meta">
-                Based on assessed learning evidence — not course completion
-              </span>
-            </div>
-            <div className="dash-filter-pills" role="group" aria-label="Filter skill mastery">
-              {[
-                { id: "all", label: "All (6)" },
-                { id: "focus", label: "Needs work" },
-                { id: "strong", label: "Strong" },
-              ].map((pill) => (
-                <Button
-                  key={pill.id}
-                  size="sm"
-                  variant={masteryFilter === pill.id ? "primary" : "ghost"}
-                  onClick={() => setMasteryFilter(pill.id)}
-                >
-                  {pill.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          <div className="dash-mastery-list">
-            {filteredMastery.map((item) => (
-              <div key={item.id} className="dash-mastery-row">
-                <div className="dash-mastery-row__label">
-                  <span>{item.name}</span>
-                  <span className="dash-mastery-row__count">{item.evidence}</span>
-                </div>
-                <div className="dash-mastery-row__bar">
-                  <ProgressBar
-                    value={item.pct}
-                    tone={
-                      item.state === "strong"
-                        ? "success"
-                        : item.state === "progress"
-                        ? "accent"
-                        : "warning"
-                    }
-                    size="sm"
-                    label={`${item.name} mastery`}
-                  />
-                </div>
-                <span className="dash-mastery-row__pct">{item.pct}%</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      
 
       
       </section>
