@@ -524,12 +524,7 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* C. Skill Mastery (6 Core CS & DSA Domains) + Recent Activity */}
-      <section className="dash-grid-main">
-      
-
-      
-      </section>
+    
     </div>
   );
 }
