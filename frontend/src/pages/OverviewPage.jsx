@@ -580,10 +580,7 @@ export default function OverviewPage() {
         </div>
 
         <div className="lm-card">
-          <div className="lm-section-head">
-           
-            <FiActivity size={14} className="dash-kpi__icon" aria-hidden="true" />
-          </div>
+          
           <div className="dash-activity-list">
             {practiceProgress.submissions.slice(0, 5).map((sub) => (
               <div key={sub.id} className="dash-activity-item">
