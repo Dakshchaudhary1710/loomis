@@ -579,24 +579,7 @@ export default function OverviewPage() {
           </div>
         </div>
 
-        <div className="lm-card">
-          
-          <div className="dash-activity-list">
-            {practiceProgress.submissions.slice(0, 5).map((sub) => (
-              <div key={sub.id} className="dash-activity-item">
-                <div className="dash-activity-item__main">
-                  <span className="dash-activity-item__title">{sub.questionTitle}</span>
-                  <span className="dash-activity-item__meta">
-                    {sub.language} · {sub.timestamp}
-                  </span>
-                </div>
-                <Badge tone={sub.status === "Accepted" ? "success" : "neutral"}>
-                  {sub.status}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        </div>
+      
       </section>
     </div>
   );
