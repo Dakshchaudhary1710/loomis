@@ -581,10 +581,7 @@ export default function OverviewPage() {
 
         <div className="lm-card">
           <div className="lm-section-head">
-            <div>
-              <h2 className="lm-section-title">Recent activity</h2>
-              <span className="lm-section-meta">Latest practice submissions</span>
-            </div>
+           
             <FiActivity size={14} className="dash-kpi__icon" aria-hidden="true" />
           </div>
           <div className="dash-activity-list">
