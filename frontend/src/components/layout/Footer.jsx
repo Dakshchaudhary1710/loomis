@@ -945,7 +945,7 @@ export default function Footer() {
 
           <div className="footer-copyright-row">
             <p className="copyright-text">
-              © 2026 Loomis — AI-Powered Learning & Job-Readiness Platform. Built for ambitious students and engineers.
+              © 2027 Loomis — AI-Powered Learning & Job-Readiness Platform. Built for ambitious students and engineers.
             </p>
             <div className="footer-security-badge">
               <FaShieldHalved />
